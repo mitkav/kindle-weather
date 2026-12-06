@@ -1,0 +1,28 @@
+{
+	"items": [
+		{
+			"name": "Vreme: Gameljne & Piran",
+			"priority": 1,
+			"items": [
+				{
+					"name": "Osvezi enkrat (Test)",
+					"priority": 1,
+					"action": "/bin/sh /mnt/us/weather/weather.sh once",
+					"exitmenu": false
+				},
+				{
+					"name": "Zazeni samostojni prikaz (1h spanje)",
+					"priority": 2,
+					"action": "/bin/sh /mnt/us/weather/weather.sh start",
+					"exitmenu": false
+				},
+				{
+					"name": "Diagnostika (Wi-Fi / curl / baterija)",
+					"priority": 3,
+					"action": "/bin/sh /mnt/us/weather/weather.sh diag",
+					"exitmenu": false
+				}
+			]
+		}
+	]
+}

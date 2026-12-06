@@ -660,15 +660,15 @@ def render_dashboard(
 
     draw.text(
         (ix, 74),
-        fit_text(draw, f"Občutek: {feels}°C · Veter: {wind} km/h", fonts["r17"], mw),
-        font=fonts["r17"],
-        fill=GRAY_DARK,
+        fit_text(draw, f"Občutek: {feels}°C · Veter: {wind} km/h", fonts["b16"], mw),
+        font=fonts["b16"],
+        fill=BLACK,
     )
     draw.text(
         (ix, 98),
-        fit_text(draw, f"Sunki: {gust} km/h · Danes: {tmin0}° / {tmax0}°", fonts["r17"], mw),
-        font=fonts["r17"],
-        fill=GRAY_DARK,
+        fit_text(draw, f"Sunki: {gust} km/h · Danes: {tmin0}° / {tmax0}°", fonts["b16"], mw),
+        font=fonts["b16"],
+        fill=BLACK,
     )
 
     # Pressure + 6h sparkline inside hero (y: 124..164)
@@ -677,9 +677,9 @@ def render_dashboard(
     delta_str = f"{sign}{delta_p:.1f}".replace(".", ",")
     draw.text(
         (ix, 148),
-        fit_text(draw, f"6h: {delta_str} hPa ({p_trend})", fonts["r15"], 210),
-        font=fonts["r15"],
-        fill=GRAY_DARK,
+        fit_text(draw, f"6h: {delta_str} hPa ({p_trend})", fonts["b14"], 212),
+        font=fonts["b14"],
+        fill=BLACK,
     )
     draw_pressure_sparkline(draw, 476, 124, 112, 40, p_series)
 
@@ -750,7 +750,7 @@ def render_dashboard(
     draw.rectangle((12, sy, WIDTH - 12, sy + sh), fill=GRAY_BG, outline=BLACK, width=2)
     draw_snowflake(draw, 46, sy + sh / 2, 22, color=BLACK, stroke=3)
     draw.text((80, sy + 10), fit_text(draw, snow_info["headline"], fonts["b24"], WIDTH - 92), font=fonts["b24"], fill=BLACK)
-    draw.text((80, sy + 44), fit_text(draw, snow_info["detail"], fonts["r17"], WIDTH - 92), font=fonts["r17"], fill=GRAY_DARK)
+    draw.text((80, sy + 44), fit_text(draw, snow_info["detail"], fonts["b17"], WIDTH - 92), font=fonts["b17"], fill=BLACK)
 
     # --- 4. SKI SLOPES 3 + 2 GRID WITH WEATHER ICONS (y: 478..770) ---
     ky = 478

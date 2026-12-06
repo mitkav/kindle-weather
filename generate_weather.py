@@ -115,11 +115,13 @@ def load_fonts() -> dict[str, ImageFont.FreeTypeFont]:
     specs = {
         "b84": (bold_path, 84),
         "b72": (bold_path, 72),
+        "b32": (bold_path, 32),
         "b28": (bold_path, 28),
         "b26": (bold_path, 26),
         "b24": (bold_path, 24),
         "b22": (bold_path, 22),
         "b20": (bold_path, 20),
+        "b19": (bold_path, 19),
         "b18": (bold_path, 18),
         "b17": (bold_path, 17),
         "b16": (bold_path, 16),
@@ -647,9 +649,9 @@ def render_dashboard(
     ix = 260
     mw = WIDTH - 12 - ix
     draw.text(
-        (ix, 40),
-        fit_text(draw, wmo_label(curr.get("weather_code")), fonts["b28"], mw),
-        font=fonts["b28"],
+        (ix, 39),
+        fit_text(draw, wmo_label(curr.get("weather_code")), fonts["b32"], mw),
+        font=fonts["b32"],
         fill=BLACK,
     )
     feels = round(float(curr.get("apparent_temperature", t_now)))
@@ -659,51 +661,58 @@ def render_dashboard(
     tmax0 = round(float(daily["temperature_2m_max"][today_idx]))
 
     draw.text(
-        (ix, 74),
-        fit_text(draw, f"Občutek: {feels}°C · Veter: {wind} km/h", fonts["b16"], mw),
-        font=fonts["b16"],
+        (ix, 80),
+        fit_text(draw, f"Občutek: {feels}°C · Danes: {tmin0}° / {tmax0}°", fonts["b18"], mw),
+        font=fonts["b18"],
         fill=BLACK,
     )
     draw.text(
-        (ix, 98),
-        fit_text(draw, f"Sunki: {gust} km/h · Danes: {tmin0}° / {tmax0}°", fonts["b16"], mw),
-        font=fonts["b16"],
+        (ix, 110),
+        fit_text(draw, f"Veter: {wind} km/h · Sunki: {gust} km/h", fonts["b18"], mw),
+        font=fonts["b18"],
         fill=BLACK,
     )
 
-    # Pressure + 6h sparkline inside hero (y: 124..164)
-    draw.text((ix, 124), f"Tlak: {round(cur_p)} hPa", font=fonts["b18"], fill=BLACK)
+    # Pressure + 6h sparkline pushed to bottom-right of hero (y: 152..206)
+    draw.text((ix, 155), f"Tlak: {round(cur_p)} hPa", font=fonts["b19"], fill=BLACK)
     sign = "+" if delta_p >= 0.05 else ""
     delta_str = f"{sign}{delta_p:.1f}".replace(".", ",")
     draw.text(
-        (ix, 148),
-        fit_text(draw, f"6h: {delta_str} hPa ({p_trend})", fonts["b14"], 212),
-        font=fonts["b14"],
+        (ix, 183),
+        fit_text(draw, f"6h: {delta_str} hPa ({p_trend})", fonts["b15"], 212),
+        font=fonts["b15"],
         fill=BLACK,
     )
-    draw_pressure_sparkline(draw, 476, 124, 112, 40, p_series)
+    draw_pressure_sparkline(draw, 476, 154, 112, 50, p_series)
 
-    # Hazard pills row (y: 176..206, larger fonts)
-    px = 12
+    # Hazard pill row on bottom-left (x: 12..252, y: 172..204)
     today_tags = hazards[0]
     if today_tags:
-        draw.text((px, 182), "RAZMERE:", font=fonts["b15"], fill=GRAY_DARK)
-        px += draw.textlength("RAZMERE:", font=fonts["b15"]) + 10
-        for tag in today_tags:
-            pw = draw_pill(draw, px, 176, tag, fonts["b15"], fill=BLACK, text_fill=WHITE, pad_x=10, h=30)
-            px += pw + 8
+        tag_str = " · ".join(today_tags)
+        tag_font = fonts["b15"] if draw.textlength(tag_str, font=fonts["b15"]) + 20 <= 240 else fonts["b13"]
+        draw_pill(
+            draw,
+            12,
+            172,
+            fit_text(draw, tag_str, tag_font, 220),
+            tag_font,
+            fill=BLACK,
+            text_fill=WHITE,
+            pad_x=10,
+            h=32,
+        )
     else:
         draw_pill(
             draw,
-            px,
-            176,
+            12,
+            172,
             "Brez opozoril danes",
             fonts["b16"],
             fill=GRAY_BG,
             text_fill=BLACK,
             outline=GRAY_LIGHT,
             pad_x=12,
-            h=30,
+            h=32,
         )
 
     # --- 2. NEXT 3 DAYS CARDS (y: 216..386) ---

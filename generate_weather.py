@@ -114,16 +114,21 @@ def load_fonts() -> dict[str, ImageFont.FreeTypeFont]:
 
     specs = {
         "b84": (bold_path, 84),
+        "b72": (bold_path, 72),
+        "b28": (bold_path, 28),
+        "b26": (bold_path, 26),
         "b24": (bold_path, 24),
         "b22": (bold_path, 22),
         "b20": (bold_path, 20),
         "b18": (bold_path, 18),
+        "b17": (bold_path, 17),
         "b16": (bold_path, 16),
         "b15": (bold_path, 15),
         "b14": (bold_path, 14),
         "b13": (bold_path, 13),
         "b12": (bold_path, 12),
         "b11": (bold_path, 11),
+        "r17": (reg_path, 17),
         "r16": (reg_path, 16),
         "r15": (reg_path, 15),
         "r14": (reg_path, 14),
@@ -196,13 +201,17 @@ def draw_pill(
     font: ImageFont.FreeTypeFont,
     fill: int = BLACK,
     text_fill: int = WHITE,
+    outline: int | None = None,
     pad_x: int = 8,
-    h: int = 20,
+    h: int = 22,
 ) -> float:
-    """Draw sharp rectangular badge pill and return width."""
+    """Draw sharp rectangular badge pill with centered text and return width."""
     w = draw.textlength(text, font=font) + pad_x * 2
-    draw.rectangle((x, y, x + w, y + h), fill=fill)
-    draw.text((x + pad_x, y + 3), text, font=font, fill=text_fill)
+    draw.rectangle((x, y, x + w, y + h), fill=fill, outline=outline)
+    bbox = draw.textbbox((0, 0), text, font=font)
+    text_h = bbox[3] - bbox[1]
+    ty = y + (h - text_h) / 2 - bbox[1]
+    draw.text((x + pad_x, ty), text, font=font, fill=text_fill)
     return w
 
 
@@ -616,28 +625,31 @@ def render_dashboard(
     cur_p, delta_p, p_series, p_trend = extract_pressure_6h(gameljne)
     hdr_t, ftr_t = fmt_datetime_sl(curr["time"])
 
-    # --- 1. TOP LOCAL WEATHER HERO (WHITE BACKGROUND) (y: 0..218) ---
-    draw.text((18, 12), "ZGORNJE GAMELJNE", font=fonts["b22"], fill=BLACK)
+    # --- 1. TOP LOCAL WEATHER HERO (WHITE BACKGROUND) (y: 4..210) ---
+    draw.text((12, 6), "ZGORNJE GAMELJNE", font=fonts["b22"], fill=BLACK)
     draw.text(
-        (WIDTH - 18 - draw.textlength(hdr_t, font=fonts["r16"]), 16),
+        (WIDTH - 12 - draw.textlength(hdr_t, font=fonts["r16"]), 10),
         hdr_t,
         font=fonts["r16"],
         fill=GRAY_DARK,
     )
-    draw.line((18, 44, WIDTH - 18, 44), fill=BLACK, width=2)
+    draw.line((12, 35, WIDTH - 12, 35), fill=BLACK, width=2)
 
     draw_weather_icon(
-        draw, 18, 56, 102, curr.get("weather_code"), fg=BLACK, bg=WHITE, cloud_back=GRAY_BG
+        draw, 12, 46, 92, curr.get("weather_code"), fg=BLACK, bg=WHITE, cloud_back=GRAY_BG
     )
     t_now = round(float(curr["temperature_2m"]))
-    draw.text((128, 54), f"{t_now}°", font=fonts["b84"], fill=BLACK)
+    temp_str = f"{t_now}°"
+    temp_font = fonts["b84"] if len(temp_str) <= 3 else fonts["b72"]
+    temp_y = 42 if len(temp_str) <= 3 else 50
+    draw.text((108, temp_y), temp_str, font=temp_font, fill=BLACK)
 
-    ix = 300
-    mw = WIDTH - 18 - ix
+    ix = 260
+    mw = WIDTH - 12 - ix
     draw.text(
-        (ix, 51),
-        fit_text(draw, wmo_label(curr.get("weather_code")), fonts["b22"], mw),
-        font=fonts["b22"],
+        (ix, 40),
+        fit_text(draw, wmo_label(curr.get("weather_code")), fonts["b28"], mw),
+        font=fonts["b28"],
         fill=BLACK,
     )
     feels = round(float(curr.get("apparent_temperature", t_now)))
@@ -646,137 +658,167 @@ def render_dashboard(
     tmin0 = round(float(daily["temperature_2m_min"][today_idx]))
     tmax0 = round(float(daily["temperature_2m_max"][today_idx]))
 
-    draw.text((ix, 81), f"Občutek: {feels}°C · Veter: {wind} km/h", font=fonts["r14"], fill=GRAY_DARK)
-    draw.text((ix, 101), f"Sunki: {gust} km/h · Danes: {tmin0}° / {tmax0}°", font=fonts["r14"], fill=GRAY_DARK)
+    draw.text(
+        (ix, 74),
+        fit_text(draw, f"Občutek: {feels}°C · Veter: {wind} km/h", fonts["r17"], mw),
+        font=fonts["r17"],
+        fill=GRAY_DARK,
+    )
+    draw.text(
+        (ix, 98),
+        fit_text(draw, f"Sunki: {gust} km/h · Danes: {tmin0}° / {tmax0}°", fonts["r17"], mw),
+        font=fonts["r17"],
+        fill=GRAY_DARK,
+    )
 
-    # Pressure + 6h sparkline inside hero (y: 124..156)
-    draw.text((ix, 124), f"Tlak: {round(cur_p)} hPa", font=fonts["b14"], fill=BLACK)
+    # Pressure + 6h sparkline inside hero (y: 124..164)
+    draw.text((ix, 124), f"Tlak: {round(cur_p)} hPa", font=fonts["b18"], fill=BLACK)
     sign = "+" if delta_p >= 0.05 else ""
     delta_str = f"{sign}{delta_p:.1f}".replace(".", ",")
-    draw.text((ix, 143), f"6h: {delta_str} hPa ({p_trend})", font=fonts["r12"], fill=GRAY_DARK)
-    draw_pressure_sparkline(draw, 478, 124, 104, 32, p_series)
+    draw.text(
+        (ix, 148),
+        fit_text(draw, f"6h: {delta_str} hPa ({p_trend})", fonts["r15"], 210),
+        font=fonts["r15"],
+        fill=GRAY_DARK,
+    )
+    draw_pressure_sparkline(draw, 476, 124, 112, 40, p_series)
 
-    # Hazard pills row (y: 176..198)
-    px = 18
+    # Hazard pills row (y: 176..206, larger fonts)
+    px = 12
     today_tags = hazards[0]
     if today_tags:
-        draw.text((px, 180), "RAZMERE:", font=fonts["b12"], fill=GRAY_DARK)
-        px += draw.textlength("RAZMERE:", font=fonts["b12"]) + 10
+        draw.text((px, 182), "RAZMERE:", font=fonts["b15"], fill=GRAY_DARK)
+        px += draw.textlength("RAZMERE:", font=fonts["b15"]) + 10
         for tag in today_tags:
-            pw = draw_pill(draw, px, 176, tag, fonts["b12"], fill=BLACK, text_fill=WHITE, h=22)
+            pw = draw_pill(draw, px, 176, tag, fonts["b15"], fill=BLACK, text_fill=WHITE, pad_x=10, h=30)
             px += pw + 8
     else:
-        draw_pill(draw, px, 176, "Brez opozoril danes", fonts["r12"], fill=GRAY_BG, text_fill=GRAY_DARK, h=22)
+        draw_pill(
+            draw,
+            px,
+            176,
+            "Brez opozoril danes",
+            fonts["b16"],
+            fill=GRAY_BG,
+            text_fill=BLACK,
+            outline=GRAY_LIGHT,
+            pad_x=12,
+            h=30,
+        )
 
-    # --- 2. NEXT 3 DAYS CARDS (y: 226..394) ---
-    cy, ch, cw, gap = 226, 168, 180, 12
+    # --- 2. NEXT 3 DAYS CARDS (y: 216..386) ---
+    cy, ch, cw, gap = 216, 170, 186, 9
     for offset in range(3):
         idx = today_idx + 1 + offset
-        cx = 18 + offset * (cw + gap)
+        cx = 12 + offset * (cw + gap)
         draw.rectangle((cx, cy, cx + cw, cy + ch), outline=BLACK, width=1)
-        draw_centered(draw, cx + cw / 2, cy + 7, fmt_date_sl(daily["time"][idx]), fonts["b14"], BLACK)
-        draw.line((cx + 10, cy + 27, cx + cw - 10, cy + 27), fill=GRAY_LIGHT, width=1)
-        draw_weather_icon(draw, cx + (cw - 48) / 2, cy + 31, 48, daily["weather_code"][idx])
+        draw_centered(draw, cx + cw / 2, cy + 5, fmt_date_sl(daily["time"][idx]), fonts["b16"], BLACK)
+        draw.line((cx + 8, cy + 27, cx + cw - 8, cy + 27), fill=GRAY_LIGHT, width=1)
+        draw_weather_icon(draw, cx + (cw - 52) / 2, cy + 29, 52, daily["weather_code"][idx])
         tmax = round(float(daily["temperature_2m_max"][idx]))
         tmin = round(float(daily["temperature_2m_min"][idx]))
-        draw_centered(draw, cx + cw / 2, cy + 82, f"{tmax}° / {tmin}°", fonts["b20"], BLACK)
+        draw_centered(draw, cx + cw / 2, cy + 82, f"{tmin}° / {tmax}°", fonts["b24"], BLACK)
         draw_centered(
             draw,
             cx + cw / 2,
-            cy + 108,
-            fit_text(draw, wmo_label(daily["weather_code"][idx]), fonts["r13"], cw - 12),
-            fonts["r13"],
+            cy + 111,
+            fit_text(draw, wmo_label(daily["weather_code"][idx]), fonts["r15"], cw - 12),
+            fonts["r15"],
             GRAY_DARK,
         )
 
         d_tags = hazards[offset + 1]
         if d_tags:
             tag_txt = " · ".join(d_tags[:2])
-            tw_tag = draw.textlength(tag_txt, font=fonts["b11"]) + 12
+            tw_tag = draw.textlength(tag_txt, font=fonts["b13"]) + 16
             draw_pill(
                 draw,
                 cx + (cw - tw_tag) / 2,
-                cy + 137,
+                cy + 138,
                 tag_txt,
-                fonts["b11"],
+                fonts["b13"],
                 fill=BLACK,
                 text_fill=WHITE,
-                pad_x=6,
-                h=20,
+                pad_x=8,
+                h=24,
             )
         else:
-            draw_centered(draw, cx + cw / 2, cy + 140, day_precip_label(daily, idx), fonts["r12"], GRAY_MED)
+            draw_centered(draw, cx + cw / 2, cy + 142, day_precip_label(daily, idx), fonts["r14"], GRAY_MED)
 
-    # --- 3. SNOW FORECAST BANNER (y: 404..478) ---
-    sy, sh = 404, 74
-    draw.rectangle((18, sy, WIDTH - 18, sy + sh), fill=GRAY_BG, outline=BLACK, width=2)
-    draw_snowflake(draw, 50, sy + sh / 2, 19, color=BLACK, stroke=3)
-    draw.text((82, sy + 9), "NAPOVED SNEŽENJA · ZGORNJE GAMELJNE (16 DNI)", font=fonts["b11"], fill=GRAY_DARK)
-    draw.text((82, sy + 25), fit_text(draw, snow_info["headline"], fonts["b18"], WIDTH - 104), font=fonts["b18"], fill=BLACK)
-    draw.text((82, sy + 49), fit_text(draw, snow_info["detail"], fonts["r13"], WIDTH - 104), font=fonts["r13"], fill=GRAY_DARK)
+    # --- 3. SNOW FORECAST BANNER (y: 394..470) ---
+    sy, sh = 394, 76
+    draw.rectangle((12, sy, WIDTH - 12, sy + sh), fill=GRAY_BG, outline=BLACK, width=2)
+    draw_snowflake(draw, 46, sy + sh / 2, 22, color=BLACK, stroke=3)
+    draw.text((80, sy + 10), fit_text(draw, snow_info["headline"], fonts["b24"], WIDTH - 92), font=fonts["b24"], fill=BLACK)
+    draw.text((80, sy + 44), fit_text(draw, snow_info["detail"], fonts["r17"], WIDTH - 92), font=fonts["r17"], fill=GRAY_DARK)
 
-    # --- 4. SKI SLOPES 3 + 2 GRID WITH WEATHER ICONS (y: 488..768) ---
-    ky = 488
-    draw.text((18, ky), "SMUČIŠČA · VIŠINA SNEGA", font=fonts["b16"], fill=BLACK)
-    draw.line((18, ky + 23, WIDTH - 18, ky + 23), fill=BLACK, width=2)
+    # --- 4. SKI SLOPES 3 + 2 GRID WITH WEATHER ICONS (y: 478..770) ---
+    ky = 478
+    draw.text((12, ky), "SMUČIŠČA · VIŠINA SNEGA", font=fonts["b18"], fill=BLACK)
+    draw.line((12, ky + 24, WIDTH - 12, ky + 24), fill=BLACK, width=2)
 
     max_d = max([60] + [r["depth_cm"] for r in resorts])
 
-    def draw_resort_card(x: float, y: float, w: float, h: float, r: dict[str, Any]) -> None:
+    def draw_resort_card(x: float, y: float, w: float, h: float, r: dict[str, Any], is_wide: bool) -> None:
         draw.rectangle((x, y, x + w, y + h), outline=BLACK, width=2)
-        draw.text((x + 11, y + 8), r["name"], font=fonts["b16"], fill=BLACK)
+        draw.text((x + 10, y + 7), r["name"], font=fonts["b18"], fill=BLACK)
         elev_txt = f"{r['elev']} m"
         draw.text(
-            (x + w - 11 - draw.textlength(elev_txt, font=fonts["r12"]), y + 11),
+            (x + w - 10 - draw.textlength(elev_txt, font=fonts["r13"]), y + 10),
             elev_txt,
-            font=fonts["r12"],
+            font=fonts["r13"],
             fill=GRAY_DARK,
         )
 
         # Snow depth (left) + Temperature & Weather icon (right)
-        draw.text((x + 11, y + 34), f"{r['depth_cm']} cm", font=fonts["b24"], fill=BLACK)
+        depth_font = fonts["b28"] if is_wide else fonts["b26"]
+        draw.text((x + 10, y + 33), f"{r['depth_cm']} cm", font=depth_font, fill=BLACK)
 
-        icon_sz = 34
-        icon_x = x + w - 10 - icon_sz
-        icon_y = y + 31
+        icon_sz = 38
+        icon_x = x + w - 8 - icon_sz
+        icon_y = y + 30
         draw_weather_icon(draw, icon_x, icon_y, icon_sz, r["weather_code"])
 
         t_txt = f"{r['temp']}°"
-        t_w = draw.textlength(t_txt, font=fonts["b15"])
-        draw.text((icon_x - t_w - 5, y + 40), t_txt, font=fonts["b15"], fill=GRAY_DARK)
+        t_w = draw.textlength(t_txt, font=fonts["b17"])
+        draw.text((icon_x - t_w - 5, y + 39), t_txt, font=fonts["b17"], fill=GRAY_DARK)
 
         # Horizontal snow-depth bar
-        bx0, bx1 = x + 11, x + w - 11
-        by = y + 74
-        draw.rectangle((bx0, by, bx1, by + 8), fill=GRAY_BG, outline=GRAY_LIGHT, width=1)
+        bx0, bx1 = x + 10, x + w - 10
+        by = y + 78
+        draw.rectangle((bx0, by, bx1, by + 10), fill=GRAY_BG, outline=GRAY_LIGHT, width=1)
         bw_fill = max(4, round((r["depth_cm"] / max_d) * (bx1 - bx0)))
-        draw.rectangle((bx0, by, bx0 + bw_fill, by + 8), fill=BLACK)
+        draw.rectangle((bx0, by, bx0 + bw_fill, by + 10), fill=BLACK)
 
-        snow_font = fonts["b11"] if r["has_next_snow"] else fonts["r11"]
+        snow_font = (
+            (fonts["b14"] if is_wide else fonts["b13"])
+            if r["has_next_snow"]
+            else (fonts["r14"] if is_wide else fonts["r13"])
+        )
         snow_fill = BLACK if r["has_next_snow"] else GRAY_MED
         draw.text(
-            (x + 11, y + 90),
-            fit_text(draw, r["next_snow_label"], snow_font, w - 22),
+            (x + 10, y + 96),
+            fit_text(draw, r["next_snow_label"], snow_font, w - 20),
             font=snow_font,
             fill=snow_fill,
         )
 
-    r1_y, r_h = ky + 30, 118
-    w3, g3 = 180, 12
+    r1_y, r_h = ky + 30, 126
+    w3, g3 = 186, 9
     for i in range(3):
-        draw_resort_card(18 + i * (w3 + g3), r1_y, w3, r_h, resorts[i])
+        draw_resort_card(12 + i * (w3 + g3), r1_y, w3, r_h, resorts[i], is_wide=False)
 
-    r2_y = r1_y + r_h + 10
-    w2, g2 = 276, 12
+    r2_y = r1_y + r_h + 8
+    w2, g2 = 283, 10
     for i in range(2):
-        draw_resort_card(18 + i * (w2 + g2), r2_y, w2, r_h, resorts[3 + i])
+        draw_resort_card(12 + i * (w2 + g2), r2_y, w2, r_h, resorts[3 + i], is_wide=True)
 
-    # --- 5. FOOTER (y: 774..798) ---
-    draw.line((18, 774, WIDTH - 18, 774), fill=GRAY_LIGHT, width=1)
-    draw.text((18, 779), "Open-Meteo · Zg. Gameljne & Smučišča", font=fonts["r12"], fill=GRAY_DARK)
+    # --- 5. FOOTER (y: 775..798) ---
+    draw.line((12, 775, WIDTH - 12, 775), fill=GRAY_LIGHT, width=1)
+    draw.text((12, 780), "Open-Meteo · Zg. Gameljne & Smučišča", font=fonts["r12"], fill=GRAY_DARK)
     rf = f"Osveženo: {ftr_t}"
     draw.text(
-        (WIDTH - 18 - draw.textlength(rf, font=fonts["r12"]), 779),
+        (WIDTH - 12 - draw.textlength(rf, font=fonts["r12"]), 780),
         rf,
         font=fonts["r12"],
         fill=GRAY_DARK,

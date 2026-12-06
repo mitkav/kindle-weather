@@ -567,15 +567,15 @@ def draw_pressure_sparkline(
     h: float,
     series: list[float],
 ) -> None:
-    """Draw a crisp white 6-hour pressure sparkline box on dark hero background."""
-    draw.rectangle((x, y, x + w, y + h), outline=GRAY_DARK, width=1, fill=BLACK)
+    """Draw a crisp 6-hour pressure sparkline box on white background."""
+    draw.rectangle((x, y, x + w, y + h), outline=GRAY_LIGHT, width=1, fill=WHITE)
     mid_y = y + h / 2
     # Subtle dashed midline
     for gx in range(int(x + 4), int(x + w - 4), 6):
-        draw.line((gx, mid_y, min(gx + 2, x + w - 4), mid_y), fill=GRAY_DARK, width=1)
+        draw.line((gx, mid_y, min(gx + 2, x + w - 4), mid_y), fill=GRAY_LIGHT, width=1)
 
     if len(series) < 2:
-        draw.line((x + 6, mid_y, x + w - 6, mid_y), fill=WHITE, width=2)
+        draw.line((x + 6, mid_y, x + w - 6, mid_y), fill=BLACK, width=2)
         return
 
     p_min, p_max = min(series), max(series)
@@ -593,9 +593,9 @@ def draw_pressure_sparkline(
         py = y + h - pad_y - norm * usable_h
         pts.append((px, py))
 
-    draw.line(pts, fill=WHITE, width=2)
+    draw.line(pts, fill=BLACK, width=2)
     lx, ly = pts[-1]
-    draw.ellipse((lx - 3, ly - 3, lx + 3, ly + 3), fill=WHITE)
+    draw.ellipse((lx - 3, ly - 3, lx + 3, ly + 3), fill=BLACK)
 
 
 def render_dashboard(
@@ -616,23 +616,21 @@ def render_dashboard(
     cur_p, delta_p, p_series, p_trend = extract_pressure_6h(gameljne)
     hdr_t, ftr_t = fmt_datetime_sl(curr["time"])
 
-    # --- 1. FULL-BLEED INVERTED BLACK HERO (y: 0..218) ---
-    hero_h = 218
-    draw.rectangle((0, 0, WIDTH, hero_h), fill=BLACK)
-    draw.text((18, 12), "ZGORNJE GAMELJNE", font=fonts["b22"], fill=WHITE)
+    # --- 1. TOP LOCAL WEATHER HERO (WHITE BACKGROUND) (y: 0..218) ---
+    draw.text((18, 12), "ZGORNJE GAMELJNE", font=fonts["b22"], fill=BLACK)
     draw.text(
         (WIDTH - 18 - draw.textlength(hdr_t, font=fonts["r16"]), 16),
         hdr_t,
         font=fonts["r16"],
-        fill=GRAY_LIGHT,
+        fill=GRAY_DARK,
     )
-    draw.line((18, 44, WIDTH - 18, 44), fill=GRAY_DARK, width=1)
+    draw.line((18, 44, WIDTH - 18, 44), fill=BLACK, width=2)
 
     draw_weather_icon(
-        draw, 18, 56, 102, curr.get("weather_code"), fg=WHITE, bg=BLACK, cloud_back=GRAY_DARK
+        draw, 18, 56, 102, curr.get("weather_code"), fg=BLACK, bg=WHITE, cloud_back=GRAY_BG
     )
     t_now = round(float(curr["temperature_2m"]))
-    draw.text((128, 54), f"{t_now}°", font=fonts["b84"], fill=WHITE)
+    draw.text((128, 54), f"{t_now}°", font=fonts["b84"], fill=BLACK)
 
     ix = 300
     mw = WIDTH - 18 - ix
@@ -640,7 +638,7 @@ def render_dashboard(
         (ix, 51),
         fit_text(draw, wmo_label(curr.get("weather_code")), fonts["b22"], mw),
         font=fonts["b22"],
-        fill=WHITE,
+        fill=BLACK,
     )
     feels = round(float(curr.get("apparent_temperature", t_now)))
     wind = round(float(curr.get("wind_speed_10m", 0)))
@@ -648,27 +646,27 @@ def render_dashboard(
     tmin0 = round(float(daily["temperature_2m_min"][today_idx]))
     tmax0 = round(float(daily["temperature_2m_max"][today_idx]))
 
-    draw.text((ix, 81), f"Občutek: {feels}°C · Veter: {wind} km/h", font=fonts["r14"], fill=GRAY_LIGHT)
-    draw.text((ix, 101), f"Sunki: {gust} km/h · Danes: {tmin0}° / {tmax0}°", font=fonts["r14"], fill=GRAY_LIGHT)
+    draw.text((ix, 81), f"Občutek: {feels}°C · Veter: {wind} km/h", font=fonts["r14"], fill=GRAY_DARK)
+    draw.text((ix, 101), f"Sunki: {gust} km/h · Danes: {tmin0}° / {tmax0}°", font=fonts["r14"], fill=GRAY_DARK)
 
     # Pressure + 6h sparkline inside hero (y: 124..156)
-    draw.text((ix, 124), f"Tlak: {round(cur_p)} hPa", font=fonts["b14"], fill=WHITE)
+    draw.text((ix, 124), f"Tlak: {round(cur_p)} hPa", font=fonts["b14"], fill=BLACK)
     sign = "+" if delta_p >= 0.05 else ""
     delta_str = f"{sign}{delta_p:.1f}".replace(".", ",")
-    draw.text((ix, 143), f"6h: {delta_str} hPa ({p_trend})", font=fonts["r12"], fill=GRAY_LIGHT)
+    draw.text((ix, 143), f"6h: {delta_str} hPa ({p_trend})", font=fonts["r12"], fill=GRAY_DARK)
     draw_pressure_sparkline(draw, 478, 124, 104, 32, p_series)
 
     # Hazard pills row (y: 176..198)
     px = 18
     today_tags = hazards[0]
     if today_tags:
-        draw.text((px, 180), "RAZMERE:", font=fonts["b12"], fill=GRAY_LIGHT)
+        draw.text((px, 180), "RAZMERE:", font=fonts["b12"], fill=GRAY_DARK)
         px += draw.textlength("RAZMERE:", font=fonts["b12"]) + 10
         for tag in today_tags:
-            pw = draw_pill(draw, px, 176, tag, fonts["b12"], fill=WHITE, text_fill=BLACK, h=22)
+            pw = draw_pill(draw, px, 176, tag, fonts["b12"], fill=BLACK, text_fill=WHITE, h=22)
             px += pw + 8
     else:
-        draw_pill(draw, px, 176, "Brez opozoril danes", fonts["r12"], fill=GRAY_DARK, text_fill=WHITE, h=22)
+        draw_pill(draw, px, 176, "Brez opozoril danes", fonts["r12"], fill=GRAY_BG, text_fill=GRAY_DARK, h=22)
 
     # --- 2. NEXT 3 DAYS CARDS (y: 226..394) ---
     cy, ch, cw, gap = 226, 168, 180, 12

@@ -61,7 +61,8 @@ fetch_and_draw() {
         return 1
     fi
 
-    if "$CURL_BIN" -fsSL --connect-timeout 20 --max-time 45 --cacert "$CACERT" -o /tmp/weather_new.png "$IMAGE_URL" 2>>"$LOG"; then
+    FETCH_URL="${IMAGE_URL}?t=$(date +%s)"
+    if "$CURL_BIN" -fsSL --connect-timeout 20 --max-time 45 --cacert "$CACERT" -o /tmp/weather_new.png "$FETCH_URL" 2>>"$LOG"; then
         SIZE=$(wc -c < /tmp/weather_new.png 2>/dev/null | tr -dc '0-9')
         if [ -n "$SIZE" ] && [ "$SIZE" -gt 1000 ]; then
             mv /tmp/weather_new.png /tmp/weather.png
@@ -163,7 +164,7 @@ run_diag() {
     if wifi_up; then
         IP=$(ifconfig wlan0 2>/dev/null | awk '/inet addr/{print $2}' | cut -d: -f2)
         eips 2 12 "Wi-Fi: OK ($IP)"
-        if "$CURL_BIN" -fsSL --connect-timeout 15 --cacert "$CACERT" -o /tmp/weather_diag.png "$IMAGE_URL" 2>>"$LOG"; then
+        if "$CURL_BIN" -fsSL --connect-timeout 15 --cacert "$CACERT" -o /tmp/weather_diag.png "${IMAGE_URL}?t=$(date +%s)" 2>>"$LOG"; then
             SZ=$(wc -c < /tmp/weather_diag.png | tr -dc '0-9')
             eips 2 14 "GitHub PNG: OK (${SZ} B)"
             rm -f /tmp/weather_diag.png

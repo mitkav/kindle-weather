@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kindle 4 standalone weather display script (Zgornje Gameljne & Piran)
+# Kindle 4 standalone weather display script (Zgornje Gameljne & Smucisca)
 # Must have UNIX LF line endings.
 
 IMAGE_URL="https://raw.githubusercontent.com/mitkav/kindle-weather/main/output/weather.png"
@@ -110,7 +110,7 @@ run_once() {
 run_start() {
     log_msg "Mode: start standalone loop"
     eips -c
-    eips 2 2 "Zaganjam Vreme (Gameljne & Piran)..."
+    eips 2 2 "Zaganjam Vreme (Zg. Gameljne)..."
     eips 2 4 "Povezujem Wi-Fi..."
 
     /etc/init.d/framework stop >/dev/null 2>&1 || true

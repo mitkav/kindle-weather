@@ -1,11 +1,11 @@
-# Kindle 4 Weather Dashboard (Zgornje Gameljne & Piran)
+# Kindle 4 Weather Dashboard (Zgornje Gameljne & Smučišča)
 
 Samostojni vremenski prikazovalnik za Kindle 4 (600×800, 8-bitni sivinski PNG za `eips`), ki ga vsakih 30 minut posodablja GitHub Actions iz storitve [Open-Meteo](https://open-meteo.com/).
 
 ## Kaj prikazuje / What it shows
-1. **Zgornje Gameljne** — trenutno vreme + napoved za **naslednje 3 dni** (ikona, min/maks temperatura, opis, padavine/sneg).
-2. **Naslednji sneg** — pregled 16-dnevne napovedi za Zgornje Gameljne (datum, odštevanje dni, pričakovana količina snega in verjetnost; ali najnižja pričakovana temperatura, če snega ni).
-3. **Piran** — trenutna temperatura, hitrost in sunki vetra v **vozlih (kt)**, smer vetra s puščico in lokalnim imenom (Burja, Jugo, Maestral ...) ter 36-urni potek vetra in temperature.
+1. **Zgornje Gameljne** — trenutno vreme (temperatura, občutek, veter, sunki, tlak in 6-urni graf tlaka, opozorila za **poledico / meglo / veter**) + napoved za **naslednje 3 dni**.
+2. **Napoved sneženja** — pregled 16-dnevne napovedi za Zgornje Gameljne (datum, odštevanje dni, pričakovana količina snega in verjetnost; ali najnižja pričakovana temperatura, če snega ni).
+3. **Smučišča (Vogel, Krvavec, Nassfeld, Obertauern, Tignes)** — trenutna višina snega, temperatura, vremenska ikona ter datum in približna količina naslednjega sneženja.
 
 ## Struktura / Structure
 - `generate_weather.py` — prenos podatkov iz Open-Meteo in izris `output/weather.png`

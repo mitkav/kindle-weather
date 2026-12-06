@@ -838,15 +838,27 @@ def render_dashboard(
 
 
 def main() -> None:
+    from generate_color import HEIGHT as COLOR_H
+    from generate_color import WIDTH as COLOR_W
+    from generate_color import render_color_dashboard
+
     gameljne = fetch_json(GAMELJNE_URL)
     resorts = fetch_resorts()
-    out_path = Path(__file__).resolve().parent / "output" / "weather.png"
+    out_dir = Path(__file__).resolve().parent / "output"
+    out_path = out_dir / "weather.png"
     render_dashboard(gameljne, resorts, out_path)
 
     with Image.open(out_path) as check:
         assert check.size == (WIDTH, HEIGHT), f"Unexpected size: {check.size}"
         assert check.mode == "L", f"Unexpected mode: {check.mode}"
     print(f"Generated {out_path} ({WIDTH}x{HEIGHT}, mode=L)")
+
+    color_path = out_dir / "weather-color.png"
+    render_color_dashboard(gameljne, resorts, color_path)
+    with Image.open(color_path) as check_c:
+        assert check_c.size == (COLOR_W, COLOR_H), f"Unexpected color size: {check_c.size}"
+        assert check_c.mode == "RGB", f"Unexpected color mode: {check_c.mode}"
+    print(f"Generated {color_path} ({COLOR_W}x{COLOR_H}, mode=RGB)")
 
 
 if __name__ == "__main__":

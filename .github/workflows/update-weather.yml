@@ -28,12 +28,12 @@ jobs:
 
       - name: Commit and push updated image
         run: |
-          if git diff --quiet output/weather.png && [ -z "$(git status --porcelain output/weather.png)" ]; then
-            echo "No changes to output/weather.png"
+          if git diff --quiet output/weather.png output/weather-color.png && [ -z "$(git status --porcelain output/weather.png output/weather-color.png)" ]; then
+            echo "No changes to weather images"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add output/weather.png
+          git add output/weather.png output/weather-color.png
           git commit -m "Update weather dashboard"
           git push

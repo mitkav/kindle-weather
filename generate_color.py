@@ -576,9 +576,10 @@ def render_color_dashboard(
         draw_resort_card_color(24 + i * (w2 + g2), r2_y, w2, r_h, resorts[3 + i], is_wide=True)
 
     # --- 5. FOOTER (y: 1550..1596) ---
+    updated_hm, next_hm = gw.compute_refresh_times(gameljne)
     draw.line((24, 1550, WIDTH - 24, 1550), fill=CARD_BORDER, width=2)
-    draw.text((24, 1560), "Open-Meteo · Zg. Gameljne & Smučišča", font=fonts["r24"], fill=INK_MUTED)
-    rf = f"Osveženo: {ftr_t}"
+    draw.text((24, 1560), "Open-Meteo · ICON-D2 / ECMWF / GFS", font=fonts["r24"], fill=INK_MUTED)
+    rf = f"Osveženo: {updated_hm} · Naslednje: {next_hm}"
     draw.text(
         (WIDTH - 24 - draw.textlength(rf, font=fonts["r24"]), 1560),
         rf,

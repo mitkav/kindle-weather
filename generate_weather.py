@@ -7,7 +7,7 @@ import math
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -145,6 +145,17 @@ def fmt_date_sl(date_str: str) -> str:
     """Format YYYY-MM-DD as 'Pon, 7. dec'."""
     dt = datetime.strptime(date_str[:10], "%Y-%m-%d")
     return f"{DAYS_SL[dt.weekday()]}, {dt.day}. {MONTHS_SL[dt.month]}"
+
+
+def compute_refresh_times(gameljne: dict[str, Any]) -> tuple[str, str]:
+    """Return (current_HH:MM, next_30m_HH:MM) in local Europe/Ljubljana time."""
+    utc_offset = int(gameljne.get("utc_offset_seconds", 3600))
+    now_local = datetime.now(timezone.utc) + timedelta(seconds=utc_offset)
+    if now_local.minute < 30:
+        next_dt = now_local.replace(minute=30, second=0, microsecond=0)
+    else:
+        next_dt = (now_local + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
+    return f"{now_local:%H:%M}", f"{next_dt:%H:%M}"
 
 
 def fmt_datetime_sl(dt_str: str) -> tuple[str, str]:
@@ -823,9 +834,10 @@ def render_dashboard(
         draw_resort_card(12 + i * (w2 + g2), r2_y, w2, r_h, resorts[3 + i], is_wide=True)
 
     # --- 5. FOOTER (y: 775..798) ---
+    updated_hm, next_hm = compute_refresh_times(gameljne)
     draw.line((12, 775, WIDTH - 12, 775), fill=GRAY_LIGHT, width=1)
-    draw.text((12, 780), "Open-Meteo · Zg. Gameljne & Smučišča", font=fonts["r12"], fill=GRAY_DARK)
-    rf = f"Osveženo: {ftr_t}"
+    draw.text((12, 780), "Open-Meteo · ICON-D2 / ECMWF / GFS", font=fonts["r12"], fill=GRAY_DARK)
+    rf = f"Osveženo: {updated_hm} · Naslednje: {next_hm}"
     draw.text(
         (WIDTH - 12 - draw.textlength(rf, font=fonts["r12"]), 780),
         rf,

@@ -13,6 +13,12 @@ log_msg() {
     echo "$(date '+%Y-%m-%d %H:%M:%S') $1" >> "$LOG"
 }
 
+trim_log() {
+    if [ -f "$LOG" ]; then
+        tail -n 200 "$LOG" > /tmp/weather.log.tmp 2>/dev/null && mv /tmp/weather.log.tmp "$LOG"
+    fi
+}
+
 ensure_curl() {
     if [ ! -x "$CURL_BIN" ]; then
         if [ ! -f "$WORK_DIR/curl" ]; then
@@ -26,24 +32,45 @@ ensure_curl() {
     return 0
 }
 
-wifi_up() {
-    lipc-set-prop com.lab126.cmd wirelessEnable 1 2>/dev/null || true
+has_route() {
+    route -n 2>/dev/null | grep -q '^0\.0\.0\.0' && return 0
+    ip route 2>/dev/null | grep -q '^default' && return 0
+    return 1
+}
+
+wait_for_route() {
+    SECS="$1"
     i=0
-    while [ "$i" -lt 35 ]; do
-        if route -n 2>/dev/null | grep -q '^0\.0\.0\.0'; then
-            return 0
-        fi
-        if ip route 2>/dev/null | grep -q '^default'; then
-            return 0
-        fi
+    while [ "$i" -lt "$SECS" ]; do
+        has_route && return 0
         sleep 1
         i=$((i + 1))
     done
     return 1
 }
 
+wifi_up() {
+    lipc-set-prop com.lab126.cmd wirelessEnable 1 2>/dev/null || true
+    lipc-set-prop com.lab126.wifid enable 1 2>/dev/null || true
+    wait_for_route 20 && return 0
+
+    log_msg "WARN: Wi-Fi retry via wpa_cli/wifid"
+    wpa_cli -i wlan0 reconnect >/dev/null 2>&1 || true
+    wait_for_route 10 && return 0
+
+    /etc/init.d/wifid restart >/dev/null 2>&1 || true
+    sleep 3
+    lipc-set-prop com.lab126.cmd wirelessEnable 1 2>/dev/null || true
+    lipc-set-prop com.lab126.wifid enable 1 2>/dev/null || true
+    wait_for_route 25 && return 0
+
+    return 1
+}
+
 wifi_down() {
     lipc-set-prop com.lab126.cmd wirelessEnable 0 2>/dev/null || true
+    lipc-set-prop com.lab126.wifid enable 0 2>/dev/null || true
+    sleep 5
 }
 
 show_battery_if_low() {
@@ -83,24 +110,51 @@ fetch_and_draw() {
 rtc_sleep() {
     SECS="$1"
     sync
+
     if command -v rtcwake >/dev/null 2>&1 && [ -e /dev/rtc1 ]; then
-        rtcwake -d /dev/rtc1 -m mem -s "$SECS" >>"$LOG" 2>&1 && return 0
+        log_msg "Sleep: rtcwake rtc1 ${SECS}s"
+        if rtcwake -d /dev/rtc1 -m mem -s "$SECS" >>"$LOG" 2>&1; then
+            log_msg "Woke up from rtcwake"
+            return 0
+        fi
+        log_msg "WARN: rtcwake failed, trying sysfs wakealarm"
     fi
+
+    RTC_DIR=""
     if [ -w /sys/class/rtc/rtc1/wakealarm ]; then
-        NOW=$(date +%s)
-        echo 0 > /sys/class/rtc/rtc1/wakealarm
-        echo $((NOW + SECS)) > /sys/class/rtc/rtc1/wakealarm
+        RTC_DIR="/sys/class/rtc/rtc1"
+    elif [ -w /sys/class/rtc/rtc0/wakealarm ]; then
+        RTC_DIR="/sys/class/rtc/rtc0"
+    fi
+
+    if [ -n "$RTC_DIR" ]; then
+        echo enabled > "$RTC_DIR/device/power/wakeup" 2>/dev/null || true
+        echo enabled > /sys/devices/platform/mxc_rtc.0/power/wakeup 2>/dev/null || true
+
+        RTC_NOW=$(cat "$RTC_DIR/since_epoch" 2>/dev/null | tr -dc '0-9')
+        [ -z "$RTC_NOW" ] && RTC_NOW=$(date +%s)
+        TARGET=$((RTC_NOW + SECS))
+
+        echo 0 > "$RTC_DIR/wakealarm"
+        echo "$TARGET" > "$RTC_DIR/wakealarm"
+        ARMED=$(cat "$RTC_DIR/wakealarm" 2>/dev/null | tr -dc '0-9')
+        log_msg "Sleep: $RTC_DIR now=$RTC_NOW target=$TARGET armed=$ARMED"
+
+        sync
+        sleep 1
         echo mem > /sys/power/state
+        log_msg "Woke up from mem sleep"
         return 0
     fi
-    log_msg "WARN: rtcwake/rtc1 unavailable, falling back to sleep"
+
+    log_msg "WARN: rtcwake/wakealarm unavailable, falling back to sleep"
     sleep "$SECS"
 }
 
 run_once() {
     log_msg "Mode: once"
     if ! wifi_up; then
-        log_msg "WARN: Wi-Fi did not connect in 35s"
+        log_msg "WARN: Wi-Fi did not connect"
         eips 2 38 "Wi-Fi ni povezan - preveri omrezje"
         return 1
     fi
@@ -109,6 +163,7 @@ run_once() {
 }
 
 run_start() {
+    trim_log
     log_msg "Mode: start standalone loop"
     eips -c
     eips 2 2 "Zaganjam Vreme (Zg. Gameljne)..."
@@ -134,7 +189,6 @@ run_start() {
         fi
 
         wifi_down
-        sleep 2
         rtc_sleep "$SLEEP_SECONDS"
     done
 }
@@ -154,11 +208,9 @@ run_diag() {
     BAT=$(gasgauge-info -s 2>/dev/null || echo "?")
     eips 2 6 "Baterija: $BAT"
 
-    if [ -e /dev/rtc1 ]; then
-        eips 2 8 "RTC: /dev/rtc1 obstaja"
-    else
-        eips 2 8 "RTC: /dev/rtc1 NI najden"
-    fi
+    RTC1_EP=$(cat /sys/class/rtc/rtc1/since_epoch 2>/dev/null || echo "-")
+    SYS_EP=$(date +%s)
+    eips 2 8 "rtc1=$RTC1_EP sys=$SYS_EP"
 
     eips 2 10 "Testiram Wi-Fi..."
     if wifi_up; then

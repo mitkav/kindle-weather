@@ -148,13 +148,15 @@ def fmt_date_sl(date_str: str) -> str:
 
 
 def compute_refresh_times(gameljne: dict[str, Any]) -> tuple[str, str]:
-    """Return (current_HH:MM, next_30m_HH:MM) in local Europe/Ljubljana time."""
+    """Return (current_HH:MM, next_refresh_HH:MM) in local Europe/Ljubljana time (:17/:47 cron)."""
     utc_offset = int(gameljne.get("utc_offset_seconds", 3600))
     now_local = datetime.now(timezone.utc) + timedelta(seconds=utc_offset)
-    if now_local.minute < 30:
-        next_dt = now_local.replace(minute=30, second=0, microsecond=0)
+    if now_local.minute < 17:
+        next_dt = now_local.replace(minute=17, second=0, microsecond=0)
+    elif now_local.minute < 47:
+        next_dt = now_local.replace(minute=47, second=0, microsecond=0)
     else:
-        next_dt = (now_local + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
+        next_dt = (now_local + timedelta(hours=1)).replace(minute=17, second=0, microsecond=0)
     return f"{now_local:%H:%M}", f"{next_dt:%H:%M}"
 
 

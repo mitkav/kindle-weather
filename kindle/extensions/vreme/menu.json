@@ -11,7 +11,7 @@
 					"exitmenu": false
 				},
 				{
-					"name": "Zazeni samostojni prikaz (1h spanje)",
+					"name": "Zazeni samostojni prikaz (7 strani, 1h)",
 					"priority": 2,
 					"action": "/bin/sh /mnt/us/weather/weather.sh start",
 					"exitmenu": false

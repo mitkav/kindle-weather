@@ -53,23 +53,23 @@ jobs:
       - name: Commit and push updated image
         if: steps.check_freshness.outputs.skip != 'true'
         run: |
-          if git diff --quiet output/weather.png output/weather-color.png && [ -z "$(git status --porcelain output/weather.png output/weather-color.png)" ]; then
+          if git diff --quiet output/ && [ -z "$(git status --porcelain output/)" ]; then
             echo "No changes to weather images"
             exit 0
           fi
-          cp output/weather.png /tmp/weather.png
-          cp output/weather-color.png /tmp/weather-color.png
+          mkdir -p /tmp/weather-output
+          cp output/*.png /tmp/weather-output/
           git fetch origin main
-          git checkout -- output/weather.png output/weather-color.png
+          git checkout -- output/
           git reset --hard origin/main
-          cp /tmp/weather.png output/weather.png
-          cp /tmp/weather-color.png output/weather-color.png
-          if git diff --quiet output/weather.png output/weather-color.png && [ -z "$(git status --porcelain output/weather.png output/weather-color.png)" ]; then
+          mkdir -p output
+          cp /tmp/weather-output/*.png output/
+          if git diff --quiet output/ && [ -z "$(git status --porcelain output/)" ]; then
             echo "No changes to weather images"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add output/weather.png output/weather-color.png
+          git add output/*.png
           git commit -m "Update weather dashboard"
           git push origin HEAD:main

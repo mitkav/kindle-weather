@@ -104,6 +104,7 @@ def load_color_fonts() -> dict[str, ImageFont.FreeTypeFont]:
         "b28": (bold_path, 28),
         "b26": (bold_path, 26),
         "b24": (bold_path, 24),
+        "b22": (bold_path, 22),
         "r32": (reg_path, 32),
         "r30": (reg_path, 30),
         "r28": (reg_path, 28),
@@ -499,10 +500,10 @@ def render_color_dashboard(
     day_lbl = f" · Dan {sun_info['duration']} "
     delta_lbl = f"({sun_info['delta_str']})"
     max_left_x = 728.0
-    if sx + draw.textlength(day_lbl, font=fonts["r26"]) + draw.textlength(delta_lbl, font=fonts["b26"]) > max_left_x:
+    if sx + draw.textlength(day_lbl, font=fonts["b26"]) + draw.textlength(delta_lbl, font=fonts["b26"]) > max_left_x:
         day_lbl = f" · {sun_info['duration']} "
-    draw.text((sx, _vcenter_y(day_lbl, fonts["r26"], ay_mid)), day_lbl, font=fonts["r26"], fill=INK_MUTED)
-    sx += draw.textlength(day_lbl, font=fonts["r26"])
+    draw.text((sx, _vcenter_y(day_lbl, fonts["b26"], ay_mid)), day_lbl, font=fonts["b26"], fill=INK_NAVY)
+    sx += draw.textlength(day_lbl, font=fonts["b26"])
     delta_col = TREND_UP if sun_info["delta_sec"] > 0 else (TREND_DOWN if sun_info["delta_sec"] < 0 else TREND_FLAT)
     draw.text(
         (sx, _vcenter_y(delta_lbl, fonts["b26"], ay_mid)),
@@ -513,8 +514,8 @@ def render_color_dashboard(
 
     draw.line((740, ay + 12, 740, ay + ah_bar - 12), fill=CARD_BORDER, width=2)
     gw.draw_moon_icon(img, 784, ay_mid, 23, moon_info["phase"], lit_fill=MOON_LIT, dark_fill=MOON_DARK, outline=CLOUD_OUTLINE)
-    moon_txt = fit_text(draw, moon_info["short_label"], fonts["b26"], 336)
-    draw.text((820, _vcenter_y(moon_txt, fonts["b26"], ay_mid)), moon_txt, font=fonts["b26"], fill=INK_NAVY)
+    moon_txt = fit_text(draw, moon_info["short_label"], fonts["b28"], 336)
+    draw.text((820, _vcenter_y(moon_txt, fonts["b28"], ay_mid)), moon_txt, font=fonts["b28"], fill=INK_NAVY)
 
     # --- 2. NEXT 3 DAYS CARDS (y: 518..854) ---
     cy, ch, cw, gap = 518, 336, 372, 18
@@ -552,15 +553,15 @@ def render_color_dashboard(
             draw,
             cx + cw / 2,
             cy + 224,
-            fit_text(draw, gw.wmo_label(daily["weather_code"][idx]), fonts["r30"], cw - 24),
-            fonts["r30"],
-            INK_MUTED,
+            fit_text(draw, gw.wmo_label(daily["weather_code"][idx]), fonts["b30"], cw - 24),
+            fonts["b30"],
+            INK_DARK,
         )
 
         d_tags = hazards[offset + 1]
         if d_tags:
             tags_show = d_tags[:2]
-            tag_font = fonts["b24"] if len(tags_show) == 1 else fonts["b22"] if "b22" in fonts else fonts["b24"]
+            tag_font = fonts["b24"] if len(tags_show) == 1 else fonts["b22"]
             pad_x = 16 if len(tags_show) == 1 else 12
             gap_t = 10
             widths = [draw.textlength(t, font=tag_font) + pad_x * 2 for t in tags_show]
@@ -571,7 +572,7 @@ def render_color_dashboard(
                 pw = draw_pill(draw, px, cy + 274, t, tag_font, fill=bg_c, text_fill=fg_c, pad_x=pad_x, h=46, radius=12)
                 px += pw + gap_t
         else:
-            draw_centered(draw, cx + cw / 2, cy + 282, gw.day_precip_label(daily, idx), fonts["r28"], ACCENT_BLUE)
+            draw_centered(draw, cx + cw / 2, cy + 282, gw.day_precip_label(daily, idx), fonts["b28"], ACCENT_BLUE)
 
     # --- 3. SNOW FORECAST BANNER (y: 868..992) ---
     sy, sh = 868, 124

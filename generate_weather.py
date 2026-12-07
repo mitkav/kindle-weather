@@ -24,14 +24,25 @@ GRAY_MED = 120
 GRAY_LIGHT = 195
 GRAY_BG = 236
 
-GAMELJNE_URL = (
-    "https://api.open-meteo.com/v1/forecast"
-    "?latitude=46.1225&longitude=14.4875"
-    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,weather_code,wind_speed_10m,wind_gusts_10m,snowfall"
-    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset,daylight_duration"
-    "&hourly=snowfall,weather_code,temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,pressure_msl"
-    "&past_days=1&forecast_days=16&timezone=Europe%2FLjubljana"
-)
+GAMELJNE_COORDS = (46.1225, 14.4875)
+LJUBLJANA_COORDS = (46.0569, 14.5058)
+
+
+def local_forecast_url(lat: float, lon: float) -> str:
+    """Build Open-Meteo local forecast URL with hourly and 16-day daily fields."""
+    return (
+        f"https://api.open-meteo.com/v1/forecast"
+        f"?latitude={lat}&longitude={lon}"
+        f"&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,weather_code,wind_speed_10m,wind_gusts_10m,snowfall"
+        f"&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset,daylight_duration"
+        f"&hourly=snowfall,weather_code,temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,pressure_msl"
+        f"&past_days=1&forecast_days=16&timezone=Europe%2FLjubljana"
+    )
+
+
+GAMELJNE_URL = local_forecast_url(*GAMELJNE_COORDS)
+
+PAGE_NAMES = ["Pregled", "Ljubljana", "Vogel", "Krvavec", "Nassfeld", "Obertauern", "Tignes"]
 
 RESORTS = [
     ("Vogel", 46.2625, 13.8125, 1650),
@@ -95,22 +106,24 @@ def fetch_json(url: str, retries: int = 3, timeout: int = 15) -> dict[str, Any]:
     raise RuntimeError(f"Failed to fetch {url}: {last_err}")
 
 
-def fetch_gameljne() -> dict[str, Any]:
-    """Fetch local Zgornje Gameljne forecast prioritizing DWD ICON-D2 -> ICON-EU, with best_match backfill beyond day 5."""
+def fetch_local_weather(lat: float, lon: float, label: str = "Local") -> dict[str, Any]:
+    """Fetch local forecast prioritizing DWD ICON-D2 -> ICON-EU, with best_match backfill beyond day 5."""
+    base_url = local_forecast_url(lat, lon)
+
     def _try_fetch(name: str, url: str) -> dict[str, Any] | None:
         try:
             return fetch_json(url)
         except RuntimeError as exc:
-            print(f"WARN: failed to fetch {name}: {exc}")
+            print(f"WARN: failed to fetch {label} {name}: {exc}")
             return None
 
-    d2 = _try_fetch("icon_d2", f"{GAMELJNE_URL}&models=icon_d2")
-    eu = _try_fetch("icon_eu", f"{GAMELJNE_URL}&models=icon_eu")
-    bm = _try_fetch("best_match", GAMELJNE_URL)
+    d2 = _try_fetch("icon_d2", f"{base_url}&models=icon_d2")
+    eu = _try_fetch("icon_eu", f"{base_url}&models=icon_eu")
+    bm = _try_fetch("best_match", base_url)
 
     base = bm or eu or d2
     if base is None:
-        raise RuntimeError("Failed to fetch local weather from icon_d2, icon_eu, and best_match")
+        raise RuntimeError(f"Failed to fetch {label} weather from icon_d2, icon_eu, and best_match")
 
     merged = copy.deepcopy(base)
     sources_low_to_high = [src for src in (bm, eu, d2) if src is not None]
@@ -147,8 +160,18 @@ def fetch_gameljne() -> dict[str, Any]:
         model_label = "ECMWF / GFS"
 
     merged["_model_label"] = model_label
-    print(f"Local weather model: {model_label}")
+    print(f"{label} weather model: {model_label}")
     return merged
+
+
+def fetch_gameljne() -> dict[str, Any]:
+    """Fetch local Zgornje Gameljne forecast."""
+    return fetch_local_weather(*GAMELJNE_COORDS, label="Zgornje Gameljne")
+
+
+def fetch_ljubljana() -> dict[str, Any]:
+    """Fetch local Ljubljana forecast."""
+    return fetch_local_weather(*LJUBLJANA_COORDS, label="Ljubljana")
 
 
 def load_fonts() -> dict[str, ImageFont.FreeTypeFont]:
@@ -172,6 +195,11 @@ def load_fonts() -> dict[str, ImageFont.FreeTypeFont]:
     specs = {
         "b84": (bold_path, 84),
         "b72": (bold_path, 72),
+        "b48": (bold_path, 48),
+        "b46": (bold_path, 46),
+        "b44": (bold_path, 44),
+        "b42": (bold_path, 42),
+        "b38": (bold_path, 38),
         "b32": (bold_path, 32),
         "b28": (bold_path, 28),
         "b26": (bold_path, 26),
@@ -187,6 +215,7 @@ def load_fonts() -> dict[str, ImageFont.FreeTypeFont]:
         "b13": (bold_path, 13),
         "b12": (bold_path, 12),
         "b11": (bold_path, 11),
+        "b10": (bold_path, 10),
         "r17": (reg_path, 17),
         "r16": (reg_path, 16),
         "r15": (reg_path, 15),
@@ -644,8 +673,8 @@ def find_today_index(gameljne: dict[str, Any]) -> int:
     return 0
 
 
-def detect_hazards(gameljne: dict[str, Any], today_idx: int) -> list[list[str]]:
-    """Return active hazard tags ['POLEDICA', 'MEGLA', 'VETROVNO'] for today + next 3 days."""
+def detect_hazards(gameljne: dict[str, Any], today_idx: int, num_days: int = 4) -> list[list[str]]:
+    """Return active hazard tags ['POLEDICA', 'MEGLA', 'VETROVNO'] for today + upcoming days."""
     daily = gameljne["daily"]
     hourly = gameljne["hourly"]
     by_date: dict[str, list[tuple[int, float, float]]] = {}
@@ -660,8 +689,12 @@ def detect_hazards(gameljne: dict[str, Any], today_idx: int) -> list[list[str]]:
         )
 
     out: list[list[str]] = []
-    for offset in range(4):
+    max_days = len(daily["time"])
+    for offset in range(num_days):
         idx = today_idx + offset
+        if idx >= max_days:
+            out.append([])
+            continue
         d_str = daily["time"][idx]
         d_code = int(daily["weather_code"][idx] or 0)
         d_tmin = float(daily["temperature_2m_min"][idx] or 0.0)
@@ -776,36 +809,68 @@ def find_next_snow(gameljne: dict[str, Any], today_idx: int) -> dict[str, Any]:
 
 
 def fetch_resorts() -> list[dict[str, Any]]:
-    """Fetch snow depth, live weather code, temperature, and next snow event for 5 resorts."""
+    """Fetch snow depth, live weather, 7-day forecast, and next snow event for 5 resorts."""
     results: list[dict[str, Any]] = []
     for name, lat, lon, elev in RESORTS:
         url = (
             f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
-            f"&elevation={elev}&current=temperature_2m,weather_code"
-            f"&hourly=snow_depth&daily=snowfall_sum,weather_code"
+            f"&elevation={elev}"
+            f"&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m"
+            f"&hourly=snow_depth,freezing_level_height,snowfall"
+            f"&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max"
             f"&forecast_days=16&timezone=Europe%2FLjubljana"
         )
         d = fetch_json(url)
-        depths = [x for x in d["hourly"]["snow_depth"][:24] if x is not None]
-        depth_cm = round(depths[0] * 100) if depths else 0
         curr = d.get("current", {})
+        curr_time = str(curr.get("time", ""))
+
+        daily = d["daily"]
+        daily_dates: list[str] = daily["time"]
+        today_date = curr_time[:10]
+        today_idx = daily_dates.index(today_date) if today_date in daily_dates else 0
+
+        hourly = d.get("hourly", {})
+        h_times: list[str] = hourly.get("time", [])
+        h_depths: list[float | None] = hourly.get("snow_depth", [])
+        h_freeze: list[float | None] = hourly.get("freezing_level_height", [])
+
+        cur_h_str = curr_time[:13] + ":00" if len(curr_time) >= 13 else ""
+        cur_h_idx = h_times.index(cur_h_str) if cur_h_str in h_times else 0
+
+        if cur_h_idx < len(h_depths) and h_depths[cur_h_idx] is not None:
+            depth_cm = round(float(h_depths[cur_h_idx]) * 100)
+        else:
+            depths = [x for x in h_depths[:24] if x is not None]
+            depth_cm = round(float(depths[0]) * 100) if depths else 0
+
+        freezing_level_m: int | None = None
+        if cur_h_idx < len(h_freeze) and h_freeze[cur_h_idx] is not None:
+            freezing_level_m = round(float(h_freeze[cur_h_idx]) / 10.0) * 10
+        else:
+            valid_fl = [x for x in h_freeze[:24] if x is not None]
+            if valid_fl:
+                freezing_level_m = round(float(valid_fl[0]) / 10.0) * 10
+
         temp_now = round(float(curr["temperature_2m"])) if curr.get("temperature_2m") is not None else 0
+        feels = round(float(curr.get("apparent_temperature") if curr.get("apparent_temperature") is not None else temp_now))
+        wind = round(float(curr.get("wind_speed_10m") or 0))
+        gust = round(float(curr.get("wind_gusts_10m") or wind))
         w_code = curr.get("weather_code")
 
-        daily_dates: list[str] = d["daily"]["time"]
-        daily_snow: list[float | None] = d["daily"]["snowfall_sum"]
-        daily_codes: list[int | None] = d["daily"]["weather_code"]
+        daily_snow: list[float | None] = daily["snowfall_sum"]
+        daily_codes: list[int | None] = daily["weather_code"]
 
         first_i = next(
-            (i for i, s in enumerate(daily_snow) if float(s or 0.0) >= 0.2),
+            (i for i in range(today_idx, len(daily_snow)) if float(daily_snow[i] or 0.0) >= 0.2),
             None,
         )
         if first_i is None:
             first_i = next(
                 (
                     i
-                    for i, (s, c) in enumerate(zip(daily_snow, daily_codes))
-                    if float(s or 0.0) >= 0.1 or (c is not None and int(c) in SNOW_CODES)
+                    for i in range(today_idx, len(daily_snow))
+                    if float(daily_snow[i] or 0.0) >= 0.1
+                    or (daily_codes[i] is not None and int(daily_codes[i]) in SNOW_CODES)
                 ),
                 None,
             )
@@ -817,9 +882,10 @@ def fetch_resorts() -> list[dict[str, Any]]:
                 while j < len(daily_snow) and float(daily_snow[j] or 0.0) >= 0.2:
                     total_cm += float(daily_snow[j] or 0.0)
                     j += 1
-            if first_i == 0:
+            days_ahead = first_i - today_idx
+            if days_ahead <= 0:
                 date_part = "Danes"
-            elif first_i == 1:
+            elif days_ahead == 1:
                 date_part = "Jutri"
             else:
                 dt = datetime.strptime(daily_dates[first_i][:10], "%Y-%m-%d")
@@ -831,18 +897,141 @@ def fetch_resorts() -> list[dict[str, Any]]:
             next_snow_label = "Brez snega (16 dni)"
             has_next_snow = False
 
+        # Index hourly snow_depth & freezing_level_height by date for 7-day breakdown
+        depth_by_date: dict[str, list[tuple[str, float]]] = {}
+        freeze_by_date: dict[str, list[tuple[str, float]]] = {}
+        for idx_h, t_str in enumerate(h_times):
+            d_key = t_str[:10]
+            if idx_h < len(h_depths) and h_depths[idx_h] is not None:
+                depth_by_date.setdefault(d_key, []).append((t_str, float(h_depths[idx_h])))
+            if idx_h < len(h_freeze) and h_freeze[idx_h] is not None:
+                freeze_by_date.setdefault(d_key, []).append((t_str, float(h_freeze[idx_h])))
+
+        days: list[dict[str, Any]] = []
+        prev_depth = depth_cm
+        for offset in range(1, 8):
+            idx = today_idx + offset
+            if idx >= len(daily_dates):
+                break
+            d_str = daily_dates[idx]
+            d_depths = depth_by_date.get(d_str, [])
+            evening_depth = next((v for t_s, v in d_depths if t_s[11:16] == "18:00"), None)
+            if evening_depth is not None:
+                day_depth_cm = round(evening_depth * 100)
+            elif d_depths:
+                day_depth_cm = round(d_depths[-1][1] * 100)
+            else:
+                day_depth_cm = prev_depth
+            prev_depth = day_depth_cm
+
+            d_freezes = freeze_by_date.get(d_str, [])
+            noon_fl = next((v for t_s, v in d_freezes if t_s[11:16] == "12:00"), None)
+            if noon_fl is not None:
+                day_fl = round(noon_fl / 10.0) * 10
+            elif d_freezes:
+                day_fl = round((sum(v for _, v in d_freezes) / len(d_freezes)) / 10.0) * 10
+            else:
+                day_fl = None
+
+            days.append(
+                {
+                    "date": d_str,
+                    "weather_code": daily_codes[idx],
+                    "tmin": round(float(daily["temperature_2m_min"][idx] or 0.0)),
+                    "tmax": round(float(daily["temperature_2m_max"][idx] or 0.0)),
+                    "snow_cm": float(daily_snow[idx] or 0.0),
+                    "rain_mm": float(daily["precipitation_sum"][idx] or 0.0),
+                    "precip_prob": daily["precipitation_probability_max"][idx],
+                    "wind_max": round(float(daily["wind_speed_10m_max"][idx] or 0.0)),
+                    "gust_max": round(float(daily["wind_gusts_10m_max"][idx] or 0.0)),
+                    "snow_depth_cm": day_depth_cm,
+                    "freezing_m": day_fl,
+                }
+            )
+
+        today_tmin = round(float(daily["temperature_2m_min"][today_idx] or temp_now))
+        today_tmax = round(float(daily["temperature_2m_max"][today_idx] or temp_now))
+        today_snow_cm = float(daily_snow[today_idx] or 0.0)
+        next_7d_snow_cm = sum(day["snow_cm"] for day in days)
+
         results.append(
             {
                 "name": name,
                 "elev": elev,
                 "depth_cm": depth_cm,
                 "temp": temp_now,
+                "feels": feels,
+                "wind": wind,
+                "gust": gust,
                 "weather_code": w_code,
+                "curr_time": curr_time,
+                "today_tmin": today_tmin,
+                "today_tmax": today_tmax,
+                "today_snow_cm": today_snow_cm,
+                "freezing_level_m": freezing_level_m,
                 "next_snow_label": next_snow_label,
                 "has_next_snow": has_next_snow,
+                "days": days,
+                "next_7d_snow_cm": next_7d_snow_cm,
             }
         )
     return results
+
+
+def fmt_snow_cm(cm: float, signed: bool = True) -> str:
+    """Format snowfall prediction in cm cleanly for e-ink labels."""
+    if cm < 0.1:
+        return "0 cm"
+    prefix = "+" if signed else ""
+    if cm < 0.5:
+        return f"{prefix}<1 cm"
+    if cm < 10.0:
+        if abs(cm - round(cm)) < 0.15:
+            return f"{prefix}{round(cm)} cm"
+        return f"{prefix}{cm:.1f}".replace(".", ",") + " cm"
+    return f"{prefix}{round(cm)} cm"
+
+
+def draw_temp_range_bar(
+    draw: ImageDraw.ImageDraw,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    tmin: int,
+    tmax: int,
+    week_min: int,
+    week_max: int,
+) -> None:
+    """Draw a high-contrast temperature range bar scaled across the 7-day min/max span."""
+    draw.rectangle((x, y, x + w, y + h), fill=GRAY_BG, outline=GRAY_MED, width=1)
+    span = max(1, week_max - week_min)
+    bx0 = x + round(((tmin - week_min) / span) * w)
+    bx1 = x + round(((tmax - week_min) / span) * w)
+    if bx1 - bx0 < 6:
+        mid = (bx0 + bx1) / 2.0
+        bx0 = max(x, round(mid - 3))
+        bx1 = min(x + w, bx0 + 6)
+        if bx1 - bx0 < 6:
+            bx0 = max(x, x + w - 6)
+    draw.rectangle((bx0, y, bx1, y + h), fill=BLACK)
+
+
+def draw_page_footer(
+    draw: ImageDraw.ImageDraw,
+    fonts: dict[str, ImageFont.FreeTypeFont],
+    page_num: int,
+    total_pages: int,
+    prev_label: str,
+    next_label: str,
+    updated_hm: str,
+) -> None:
+    """Draw consistent bold navigation footer for Pages 2-7."""
+    draw.line((12, 773, WIDTH - 12, 773), fill=BLACK, width=1)
+    draw.text((12, 779), f"◀ {prev_label} · ▶ {next_label}", font=fonts["b12"], fill=BLACK)
+    draw_centered(draw, WIDTH / 2, 779, f"Stran {page_num} / {total_pages}", fonts["b12"], BLACK)
+    rf = f"Osveženo: {updated_hm}"
+    draw.text((WIDTH - 12 - draw.textlength(rf, font=fonts["b12"]), 779), rf, font=fonts["b12"], fill=BLACK)
 
 
 def day_precip_label(daily: dict[str, Any], idx: int) -> str:
@@ -921,10 +1110,10 @@ def render_dashboard(
     # --- 1. TOP LOCAL WEATHER HERO (WHITE BACKGROUND) (y: 4..206) ---
     draw.text((12, 6), "ZGORNJE GAMELJNE", font=fonts["b22"], fill=BLACK)
     draw.text(
-        (WIDTH - 12 - draw.textlength(hdr_t, font=fonts["r16"]), 10),
+        (WIDTH - 12 - draw.textlength(hdr_t, font=fonts["b15"]), 10),
         hdr_t,
-        font=fonts["r16"],
-        fill=GRAY_DARK,
+        font=fonts["b15"],
+        fill=BLACK,
     )
     draw.line((12, 35, WIDTH - 12, 35), fill=BLACK, width=2)
 
@@ -1028,22 +1217,30 @@ def render_dashboard(
 
     day_lbl = f" · Dan {sun_info['duration']} "
     delta_lbl = f"({sun_info['delta_str']})"
-    max_left_x = 366.0
-    if sx + draw.textlength(day_lbl, font=fonts["r13"]) + draw.textlength(delta_lbl, font=fonts["b13"]) > max_left_x:
+    max_left_x = 368.0
+    astro_font = fonts["b14"]
+    if sx + draw.textlength(day_lbl, font=astro_font) + draw.textlength(delta_lbl, font=astro_font) > max_left_x:
+        astro_font = fonts["b13"]
+    if sx + draw.textlength(day_lbl, font=astro_font) + draw.textlength(delta_lbl, font=astro_font) > max_left_x:
         day_lbl = f" · {sun_info['duration']} "
-    draw.text((sx, _vcenter_y(day_lbl, fonts["r13"], ay_mid)), day_lbl, font=fonts["r13"], fill=GRAY_DARK)
-    sx += draw.textlength(day_lbl, font=fonts["r13"])
+    draw.text((sx, _vcenter_y(day_lbl, astro_font, ay_mid)), day_lbl, font=astro_font, fill=BLACK)
+    sx += draw.textlength(day_lbl, font=astro_font)
     draw.text(
-        (sx, _vcenter_y(delta_lbl, fonts["b13"], ay_mid)),
-        fit_text(draw, delta_lbl, fonts["b13"], max(20.0, max_left_x - sx)),
-        font=fonts["b13"],
+        (sx, _vcenter_y(delta_lbl, astro_font, ay_mid)),
+        fit_text(draw, delta_lbl, astro_font, max(20.0, max_left_x - sx)),
+        font=astro_font,
         fill=BLACK,
     )
 
-    draw.line((370, ay + 6, 370, ay + ah_bar - 6), fill=GRAY_LIGHT, width=1)
-    draw_moon_icon(img, 392, ay_mid, 11.5, moon_info["phase"], lit_fill=WHITE, dark_fill=BLACK, outline=BLACK)
-    moon_txt = fit_text(draw, moon_info["short_label"], fonts["b13"], 170)
-    draw.text((410, _vcenter_y(moon_txt, fonts["b13"], ay_mid)), moon_txt, font=fonts["b13"], fill=BLACK)
+    draw.line((372, ay + 6, 372, ay + ah_bar - 6), fill=GRAY_DARK, width=1)
+    draw_moon_icon(img, 392, ay_mid, 12.0, moon_info["phase"], lit_fill=WHITE, dark_fill=BLACK, outline=BLACK)
+    moon_font = fonts["b15"]
+    if draw.textlength(moon_info["short_label"], font=moon_font) > 174:
+        moon_font = fonts["b14"]
+    if draw.textlength(moon_info["short_label"], font=moon_font) > 174:
+        moon_font = fonts["b13"]
+    moon_txt = fit_text(draw, moon_info["short_label"], moon_font, 174)
+    draw.text((410, _vcenter_y(moon_txt, moon_font, ay_mid)), moon_txt, font=moon_font, fill=BLACK)
 
     # --- 2. NEXT 3 DAYS CARDS (y: 257..425) ---
     cy, ch, cw, gap = 257, 168, 186, 9
@@ -1057,13 +1254,15 @@ def render_dashboard(
         tmax = round(float(daily["temperature_2m_max"][idx]))
         tmin = round(float(daily["temperature_2m_min"][idx]))
         draw_centered(draw, cx + cw / 2, cy + 82, f"{tmin}° / {tmax}°", fonts["b24"], BLACK)
+        cond_txt = wmo_label(daily["weather_code"][idx])
+        cond_font = fonts["b15"] if draw.textlength(cond_txt, font=fonts["b15"]) <= cw - 12 else fonts["b14"]
         draw_centered(
             draw,
             cx + cw / 2,
             cy + 111,
-            fit_text(draw, wmo_label(daily["weather_code"][idx]), fonts["r15"], cw - 12),
-            fonts["r15"],
-            GRAY_DARK,
+            fit_text(draw, cond_txt, cond_font, cw - 12),
+            cond_font,
+            BLACK,
         )
 
         d_tags = hazards[offset + 1]
@@ -1082,7 +1281,7 @@ def render_dashboard(
                 h=24,
             )
         else:
-            draw_centered(draw, cx + cw / 2, cy + 141, day_precip_label(daily, idx), fonts["r14"], GRAY_MED)
+            draw_centered(draw, cx + cw / 2, cy + 141, day_precip_label(daily, idx), fonts["b14"], BLACK)
 
     # --- 3. SNOW FORECAST BANNER (y: 433..495) ---
     sy, sh = 433, 62
@@ -1099,10 +1298,10 @@ def render_dashboard(
         draw.text((x + 10, y + 7), r["name"], font=fonts["b18"], fill=BLACK)
         elev_txt = f"{r['elev']} m"
         draw.text(
-            (x + w - 10 - draw.textlength(elev_txt, font=fonts["r13"]), y + 10),
+            (x + w - 10 - draw.textlength(elev_txt, font=fonts["b13"]), y + 10),
             elev_txt,
-            font=fonts["r13"],
-            fill=GRAY_DARK,
+            font=fonts["b13"],
+            fill=BLACK,
         )
 
         # Snow depth (left) + Temperature & Weather icon (right)
@@ -1116,7 +1315,7 @@ def render_dashboard(
 
         t_txt = f"{r['temp']}°"
         t_w = draw.textlength(t_txt, font=fonts["b17"])
-        draw.text((icon_x - t_w - 5, y + 39), t_txt, font=fonts["b17"], fill=GRAY_DARK)
+        draw.text((icon_x - t_w - 5, y + 39), t_txt, font=fonts["b17"], fill=BLACK)
 
         # Horizontal snow-depth bar
         bx0, bx1 = x + 10, x + w - 10
@@ -1125,17 +1324,12 @@ def render_dashboard(
         bw_fill = max(4, round((r["depth_cm"] / max_d) * (bx1 - bx0)))
         draw.rectangle((bx0, by, bx0 + bw_fill, by + 10), fill=BLACK)
 
-        snow_font = (
-            (fonts["b14"] if is_wide else fonts["b13"])
-            if r["has_next_snow"]
-            else (fonts["r14"] if is_wide else fonts["r13"])
-        )
-        snow_fill = BLACK if r["has_next_snow"] else GRAY_MED
+        snow_font = fonts["b14"] if is_wide else fonts["b13"]
         draw.text(
             (x + 10, y + 96),
             fit_text(draw, r["next_snow_label"], snow_font, w - 20),
             font=snow_font,
-            fill=snow_fill,
+            fill=BLACK,
         )
 
     r1_y, r_h = 505, 126
@@ -1150,16 +1344,454 @@ def render_dashboard(
 
     # --- 5. FOOTER (y: 775..798) ---
     updated_hm, next_hm = compute_refresh_times(gameljne)
-    draw.line((12, 775, WIDTH - 12, 775), fill=GRAY_LIGHT, width=1)
+    draw.line((12, 775, WIDTH - 12, 775), fill=BLACK, width=1)
     model_label = gameljne.get("_model_label", "ICON-D2 / ICON-EU")
-    draw.text((12, 780), f"Open-Meteo · {model_label}", font=fonts["r12"], fill=GRAY_DARK)
-    rf = f"Osveženo: {updated_hm} · Naslednje: {next_hm}"
+    draw.text((12, 780), model_label, font=fonts["b12"], fill=BLACK)
+    draw_centered(draw, WIDTH / 2, 780, "1/7 · ▶ Ljubljana", fonts["b12"], BLACK)
+    rf = f"Osveženo: {updated_hm} · Nasl.: {next_hm}"
     draw.text(
-        (WIDTH - 12 - draw.textlength(rf, font=fonts["r12"]), 780),
+        (WIDTH - 12 - draw.textlength(rf, font=fonts["b12"]), 780),
         rf,
-        font=fonts["r12"],
-        fill=GRAY_DARK,
+        font=fonts["b12"],
+        fill=BLACK,
     )
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    img.convert("L").save(out_path, format="PNG")
+
+
+def render_ljubljana_page(
+    ljubljana: dict[str, Any],
+    gameljne: dict[str, Any],
+    out_path: Path,
+) -> None:
+    """Render Page 2 (600x800 grayscale): Ljubljana current, 24h chart, and 7-day forecast."""
+    fonts = load_fonts()
+    img = Image.new("L", (WIDTH, HEIGHT), WHITE)
+    draw = ImageDraw.Draw(img)
+
+    curr = ljubljana["current"]
+    daily = ljubljana["daily"]
+    hourly = ljubljana["hourly"]
+    today_idx = find_today_index(ljubljana)
+    hazards = detect_hazards(ljubljana, today_idx, num_days=8)
+    cur_p, _, _, _ = extract_pressure_6h(ljubljana)
+    hdr_t, _ = fmt_datetime_sl(curr["time"])
+    updated_hm, _ = compute_refresh_times(gameljne)
+
+    # --- 1. HEADER (y: 6..38) ---
+    draw.text((12, 6), "LJUBLJANA · 7 DNI", font=fonts["b22"], fill=BLACK)
+    badge = "2 / 7"
+    bw = draw.textlength(badge, font=fonts["b14"]) + 16
+    draw_pill(draw, WIDTH - 12 - bw, 6, badge, fonts["b14"], fill=BLACK, text_fill=WHITE, pad_x=8, h=24)
+    draw.text(
+        (WIDTH - 12 - bw - 10 - draw.textlength(hdr_t, font=fonts["b14"]), 10),
+        hdr_t,
+        font=fonts["b14"],
+        fill=BLACK,
+    )
+    draw.line((12, 38, WIDTH - 12, 38), fill=BLACK, width=2)
+
+    # --- 2. COMPACT CURRENT LJUBLJANA BOX (y: 44..122) ---
+    draw.rectangle((12, 44, WIDTH - 12, 122), outline=BLACK, width=2, fill=WHITE)
+    draw_weather_icon(draw, 20, 55, 56, curr.get("weather_code"), fg=BLACK, bg=WHITE, cloud_back=GRAY_BG)
+
+    t_now = round(float(curr["temperature_2m"]))
+    t_str = f"{t_now}°"
+    t_font = fonts["b44"] if len(t_str) <= 3 else fonts["b38"]
+    draw.text((82, 58 if len(t_str) <= 3 else 62), t_str, font=t_font, fill=BLACK)
+
+    feels = round(float(curr.get("apparent_temperature") if curr.get("apparent_temperature") is not None else t_now))
+    hum = round(float(curr.get("relative_humidity_2m") or 0))
+    wind = round(float(curr.get("wind_speed_10m") or 0))
+    gust = round(float(curr.get("wind_gusts_10m") or wind))
+    tmin0 = round(float(daily["temperature_2m_min"][today_idx] or t_now))
+    tmax0 = round(float(daily["temperature_2m_max"][today_idx] or t_now))
+    today_snow = float(daily["snowfall_sum"][today_idx] or 0.0)
+    today_rain = float(daily["precipitation_sum"][today_idx] or 0.0)
+    if today_snow >= 0.1:
+        today_prec_str = f"Sneg {today_snow:.1f} cm".replace(".", ",")
+    elif today_rain >= 0.1:
+        today_prec_str = f"{today_rain:.1f} mm".replace(".", ",")
+    else:
+        today_prec_str = "0 mm"
+
+    rx = 184
+    day_range = f"Danes: {tmin0}° / {tmax0}°"
+    day_w = draw.textlength(day_range, font=fonts["b15"])
+    draw.text(
+        (rx, 50),
+        fit_text(draw, wmo_label(curr.get("weather_code")), fonts["b19"], WIDTH - 20 - rx - day_w - 8),
+        font=fonts["b19"],
+        fill=BLACK,
+    )
+    draw.text((WIDTH - 20 - day_w, 52), day_range, font=fonts["b15"], fill=BLACK)
+    draw.text(
+        (rx, 76),
+        fit_text(draw, f"Občutek: {feels}°C · Vlaga: {hum}% · Tlak: {round(cur_p)} hPa", fonts["b13"], WIDTH - 20 - rx),
+        font=fonts["b13"],
+        fill=BLACK,
+    )
+    draw.text(
+        (rx, 98),
+        fit_text(draw, f"Veter: {wind} km/h (sunki {gust}) · Padavine: {today_prec_str}", fonts["b13"], WIDTH - 20 - rx),
+        font=fonts["b13"],
+        fill=BLACK,
+    )
+
+    # --- 3. 24-HOUR TEMPERATURE & PRECIPITATION CHART (y: 130..272) ---
+    draw.text((12, 130), "NASLEDNJIH 24 UR", font=fonts["b14"], fill=BLACK)
+    sub_24 = "Temp (°C) · Padavine (mm)"
+    draw.text((WIDTH - 12 - draw.textlength(sub_24, font=fonts["b12"]), 132), sub_24, font=fonts["b12"], fill=BLACK)
+
+    cx0, cy0, cx1, cy1 = 12, 150, WIDTH - 12, 272
+    draw.rectangle((cx0, cy0, cx1, cy1), outline=BLACK, width=1, fill=WHITE)
+
+    h_times: list[str] = hourly.get("time", [])
+    h_temps: list[float | None] = hourly.get("temperature_2m", [])
+    h_precs: list[float | None] = hourly.get("precipitation", [])
+    cur_h_str = str(curr["time"])[:13] + ":00"
+    start_h = h_times.index(cur_h_str) if cur_h_str in h_times else 0
+    end_h = min(len(h_times), start_h + 25)
+    slots_t = [h_times[i] for i in range(start_h, end_h)]
+    slots_temp = [float(h_temps[i]) if h_temps[i] is not None else float(t_now) for i in range(start_h, end_h)]
+    slots_prec = [float(h_precs[i] or 0.0) for i in range(start_h, end_h)]
+
+    px0, px1 = 34.0, 566.0
+    py0, py1 = 172.0, 248.0
+
+    if len(slots_temp) >= 2:
+        t_min_c = min(slots_temp)
+        t_max_c = max(slots_temp)
+        if t_max_c - t_min_c < 3.0:
+            mid_t = (t_max_c + t_min_c) / 2.0
+            t_min_c = mid_t - 1.5
+            t_max_c = mid_t + 1.5
+
+        n_pts = len(slots_temp)
+        # Vertical 3h grid lines & hour labels
+        for i in range(0, n_pts, 3):
+            gx = px0 + (i / (n_pts - 1)) * (px1 - px0)
+            for gy in range(int(cy0 + 4), int(py1), 6):
+                draw.line((gx, gy, gx, min(gy + 2, py1)), fill=GRAY_LIGHT, width=1)
+            hh = slots_t[i][11:16]
+            draw_centered(draw, gx, 253, hh, fonts["b11"], BLACK)
+
+        # Horizontal baseline & 0°C line
+        draw.line((cx0 + 2, py1, cx1 - 2, py1), fill=GRAY_LIGHT, width=1)
+        if t_min_c <= 0.0 <= t_max_c:
+            y_zero = py1 - ((0.0 - t_min_c) / (t_max_c - t_min_c)) * (py1 - py0)
+            for gx in range(int(px0), int(px1), 8):
+                draw.line((gx, y_zero, min(gx + 4, px1), y_zero), fill=GRAY_DARK, width=1)
+            draw.text((15, max(cy0 + 2, min(py1 - 12, y_zero - 6))), "0°", font=fonts["b11"], fill=BLACK)
+
+        # Precipitation bars
+        max_prec = max(slots_prec) if slots_prec else 0.0
+        if max_prec >= 0.1:
+            scale_p = max(2.0, max_prec)
+            bar_w = max(8.0, ((px1 - px0) / max(1, n_pts - 1)) * 0.65)
+            peak_i = slots_prec.index(max_prec)
+            for i, p_val in enumerate(slots_prec):
+                if p_val >= 0.1:
+                    bx = px0 + (i / (n_pts - 1)) * (px1 - px0)
+                    bh = max(3.0, (p_val / scale_p) * 34.0)
+                    draw.rectangle((bx - bar_w / 2, py1 - bh, bx + bar_w / 2, py1), fill=GRAY_MED, outline=BLACK, width=1)
+            if max_prec >= 0.5:
+                pk_x = px0 + (peak_i / (n_pts - 1)) * (px1 - px0)
+                pk_bh = max(3.0, (max_prec / scale_p) * 34.0)
+                pk_lbl = f"{max_prec:.1f}".replace(".", ",")
+                draw_centered(draw, pk_x, max(cy0 + 2, py1 - pk_bh - 13), pk_lbl, fonts["b10"], BLACK)
+
+        # Temperature polyline
+        pts: list[tuple[float, float]] = []
+        for i, val in enumerate(slots_temp):
+            px = px0 + (i / (n_pts - 1)) * (px1 - px0)
+            py = py1 - ((val - t_min_c) / (t_max_c - t_min_c)) * (py1 - py0)
+            pts.append((px, py))
+        draw.line(pts, fill=BLACK, width=3)
+
+        # Exact temperature labels every 4h
+        label_indices = [i for i in range(0, n_pts, 4)]
+        if (n_pts - 1) not in label_indices and (n_pts - 1 - label_indices[-1]) >= 3:
+            label_indices.append(n_pts - 1)
+        for i in label_indices:
+            px, py = pts[i]
+            draw.ellipse((px - 3.5, py - 3.5, px + 3.5, py + 3.5), fill=BLACK)
+            t_lbl = f"{round(slots_temp[i])}°"
+            tw = draw.textlength(t_lbl, font=fonts["b12"])
+            ly = py - 20 if py - 20 >= cy0 + 2 else py + 7
+            ly = max(cy0 + 2, min(py1 - 14, ly))
+            draw.rectangle((px - tw / 2 - 2, ly, px + tw / 2 + 2, ly + 12), fill=WHITE)
+            draw_centered(draw, px, ly, t_lbl, fonts["b12"], BLACK)
+
+    # --- 4. 7-DAY FORECAST TABLE (y: 282..759) ---
+    draw.text((12, 282), "NASLEDNJIH 7 DNI · LJUBLJANA", font=fonts["b14"], fill=BLACK)
+    sub_7d = "Min / Max · Padavine"
+    draw.text((WIDTH - 12 - draw.textlength(sub_7d, font=fonts["b12"]), 284), sub_7d, font=fonts["b12"], fill=BLACK)
+
+    ty0, row_h = 304, 65
+    n_rows = min(7, len(daily["time"]) - (today_idx + 1))
+    draw.rectangle((12, ty0, WIDTH - 12, ty0 + 7 * row_h), outline=BLACK, width=2, fill=WHITE)
+
+    week_mins = [round(float(daily["temperature_2m_min"][today_idx + 1 + i] or 0.0)) for i in range(n_rows)]
+    week_maxs = [round(float(daily["temperature_2m_max"][today_idx + 1 + i] or 0.0)) for i in range(n_rows)]
+    w_min = min(week_mins) if week_mins else 0
+    w_max = max(week_maxs) if week_maxs else 10
+
+    for i in range(n_rows):
+        idx = today_idx + 1 + i
+        ry = ty0 + i * row_h
+        row_bg = GRAY_BG if i == 0 else WHITE
+        if i == 0:
+            draw.rectangle((14, ry + 2, WIDTH - 14, ry + row_h), fill=GRAY_BG)
+        else:
+            draw.line((12, ry, WIDTH - 12, ry), fill=GRAY_DARK, width=1)
+
+        d_str = daily["time"][idx]
+        draw.text((20, ry + 10), fmt_date_sl(d_str), font=fonts["b16"], fill=BLACK)
+        d_tags = hazards[i + 1] if (i + 1) < len(hazards) else []
+        d_gust = round(float(daily["wind_gusts_10m_max"][idx] or 0.0))
+        if i == 0:
+            draw_pill(draw, 20, ry + 35, "JUTRI", fonts["b11"], fill=BLACK, text_fill=WHITE, pad_x=6, h=20)
+        elif d_tags:
+            draw_pill(draw, 20, ry + 35, d_tags[0], fonts["b10"], fill=BLACK, text_fill=WHITE, pad_x=6, h=20)
+        elif d_gust >= 35:
+            draw.text((20, ry + 37), f"Sunki {d_gust} km/h", font=fonts["b12"], fill=BLACK)
+
+        code = daily["weather_code"][idx]
+        draw_weather_icon(
+            draw,
+            128,
+            ry + 11,
+            42,
+            code,
+            fg=BLACK,
+            bg=row_bg,
+            cloud_back=GRAY_LIGHT if i == 0 else GRAY_BG,
+        )
+
+        d_wind = round(float(daily["wind_speed_10m_max"][idx] or 0.0))
+        draw.text((178, ry + 11), fit_text(draw, wmo_label(code), fonts["b14"], 124), font=fonts["b14"], fill=BLACK)
+        draw.text((178, ry + 36), f"Veter: {d_wind} km/h", font=fonts["b12"], fill=BLACK)
+
+        tmin = week_mins[i]
+        tmax = week_maxs[i]
+        tmin_s = f"{tmin}°"
+        draw.text((352 - draw.textlength(tmin_s, font=fonts["b15"]), ry + 23), tmin_s, font=fonts["b15"], fill=BLACK)
+        draw_temp_range_bar(draw, 358, ry + 28, 60, 10, tmin, tmax, w_min, w_max)
+        draw.text((424, ry + 23), f"{tmax}°", font=fonts["b15"], fill=BLACK)
+
+        snow_cm = float(daily["snowfall_sum"][idx] or 0.0)
+        rain_mm = float(daily["precipitation_sum"][idx] or 0.0)
+        prob = daily["precipitation_probability_max"][idx]
+        if snow_cm >= 0.5:
+            s_lbl = fmt_snow_cm(snow_cm, signed=True)
+            sw_p = draw.textlength(s_lbl, font=fonts["b13"]) + 12
+            draw_pill(draw, 580 - sw_p, ry + 10, s_lbl, fonts["b13"], fill=BLACK, text_fill=WHITE, pad_x=6, h=22)
+        elif snow_cm >= 0.1:
+            p_lbl = "Sneg <1 cm"
+            draw.text((580 - draw.textlength(p_lbl, font=fonts["b13"]), ry + 11), p_lbl, font=fonts["b13"], fill=BLACK)
+        elif rain_mm >= 0.1:
+            p_lbl = f"{rain_mm:.1f} mm".replace(".", ",")
+            draw.text((580 - draw.textlength(p_lbl, font=fonts["b14"]), ry + 11), p_lbl, font=fonts["b14"], fill=BLACK)
+        else:
+            p_lbl = "Suho"
+            draw.text((580 - draw.textlength(p_lbl, font=fonts["b13"]), ry + 11), p_lbl, font=fonts["b13"], fill=BLACK)
+
+        if prob is not None:
+            pr_lbl = f"Verj.: {prob}%"
+            draw.text((580 - draw.textlength(pr_lbl, font=fonts["b12"]), ry + 38), pr_lbl, font=fonts["b12"], fill=BLACK)
+
+    # --- 5. FOOTER (y: 773..798) ---
+    draw_page_footer(draw, fonts, 2, len(PAGE_NAMES), PAGE_NAMES[0], PAGE_NAMES[2], updated_hm)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    img.convert("L").save(out_path, format="PNG")
+
+
+def render_resort_page(
+    resort: dict[str, Any],
+    all_resorts: list[dict[str, Any]],
+    gameljne: dict[str, Any],
+    page_num: int,
+    out_path: Path,
+) -> None:
+    """Render Pages 3-7 (600x800 grayscale): 7-day ski resort forecast, current snow depth & snow cm."""
+    fonts = load_fonts()
+    img = Image.new("L", (WIDTH, HEIGHT), WHITE)
+    draw = ImageDraw.Draw(img)
+
+    total_pages = len(PAGE_NAMES)
+    prev_label = PAGE_NAMES[page_num - 2]
+    next_label = PAGE_NAMES[page_num % total_pages]
+    updated_hm, _ = compute_refresh_times(gameljne)
+    hdr_t, _ = fmt_datetime_sl(resort["curr_time"]) if resort.get("curr_time") else fmt_datetime_sl(gameljne["current"]["time"])
+
+    # --- 1. HEADER (y: 6..38) ---
+    draw.text((12, 6), f"{resort['name'].upper()} · {resort['elev']} m", font=fonts["b22"], fill=BLACK)
+    badge = f"{page_num} / {total_pages}"
+    bw = draw.textlength(badge, font=fonts["b14"]) + 16
+    draw_pill(draw, WIDTH - 12 - bw, 6, badge, fonts["b14"], fill=BLACK, text_fill=WHITE, pad_x=8, h=24)
+    draw.text(
+        (WIDTH - 12 - bw - 10 - draw.textlength(hdr_t, font=fonts["b14"]), 10),
+        hdr_t,
+        font=fonts["b14"],
+        fill=BLACK,
+    )
+    draw.line((12, 38, WIDTH - 12, 38), fill=BLACK, width=2)
+
+    # --- 2. HERO SNOW DEPTH & LIVE CONDITIONS CARD (y: 44..174) ---
+    draw.rectangle((12, 44, WIDTH - 12, 174), outline=BLACK, width=2, fill=WHITE)
+    draw.line((294, 44, 294, 174), fill=BLACK, width=2)
+
+    # Left half: Snow depth
+    draw.text((22, 52), "TRENUTNA VIŠINA SNEGA", font=fonts["b12"], fill=BLACK)
+    depth_str = f"{resort['depth_cm']} cm"
+    depth_font = fonts["b46"] if len(depth_str) <= 6 else fonts["b38"]
+    draw.text((22, 68 if len(depth_str) <= 6 else 72), depth_str, font=depth_font, fill=BLACK)
+    draw_snowflake(draw, 262, 92, 17, color=BLACK, stroke=3)
+
+    max_d = max([120] + [r["depth_cm"] for r in all_resorts])
+    draw.rectangle((22, 124, 282, 136), fill=GRAY_BG, outline=BLACK, width=1)
+    bw_fill = max(6, round((resort["depth_cm"] / max_d) * 260))
+    draw.rectangle((22, 124, 22 + bw_fill, 136), fill=BLACK)
+
+    snow_sum_str = f"Danes: {fmt_snow_cm(resort['today_snow_cm'])} · 7 dni: {fmt_snow_cm(resort['next_7d_snow_cm'])}"
+    draw.text((22, 145), fit_text(draw, snow_sum_str, fonts["b14"], 262), font=fonts["b14"], fill=BLACK)
+
+    # Right half: Live mountain conditions
+    draw_weather_icon(draw, 304, 50, 52, resort["weather_code"], fg=BLACK, bg=WHITE, cloud_back=GRAY_BG)
+    t_str = f"{resort['temp']}°"
+    t_font = fonts["b42"] if len(t_str) <= 3 else fonts["b38"]
+    draw.text((362, 52 if len(t_str) <= 3 else 55), t_str, font=t_font, fill=BLACK)
+    draw.text(
+        (456, 54),
+        fit_text(draw, f"Danes: {resort['today_tmin']}°/{resort['today_tmax']}°", fonts["b13"], 124),
+        font=fonts["b13"],
+        fill=BLACK,
+    )
+    draw.text(
+        (456, 76),
+        fit_text(draw, f"Občutek: {resort['feels']}°C", fonts["b13"], 124),
+        font=fonts["b13"],
+        fill=BLACK,
+    )
+    draw.text(
+        (304, 108),
+        fit_text(draw, wmo_label(resort["weather_code"]), fonts["b17"], 274),
+        font=fonts["b17"],
+        fill=BLACK,
+    )
+    draw.text(
+        (304, 131),
+        fit_text(draw, f"Veter: {resort['wind']} km/h (sunki {resort['gust']})", fonts["b13"], 274),
+        font=fonts["b13"],
+        fill=BLACK,
+    )
+    fl_str = (
+        f"Meja 0°C: {resort['freezing_level_m']} m"
+        if resort["freezing_level_m"] is not None
+        else resort["next_snow_label"]
+    )
+    draw.text((304, 151), fit_text(draw, fl_str, fonts["b13"], 274), font=fonts["b13"], fill=BLACK)
+
+    # --- 3. 7-DAY NEW SNOW PREDICTION BAR CHART (y: 182..280) ---
+    draw.text((12, 182), "NAPOVED NOVEGA SNEGA (cm / dan)", font=fonts["b13"], fill=BLACK)
+    total_7d = resort["next_7d_snow_cm"]
+    chart_right = f"7 dni skupaj: {fmt_snow_cm(total_7d)}" if total_7d >= 0.1 else resort["next_snow_label"]
+    draw.text(
+        (WIDTH - 12 - draw.textlength(chart_right, font=fonts["b13"]), 182),
+        chart_right,
+        font=fonts["b13"],
+        fill=BLACK,
+    )
+
+    draw.rectangle((12, 202, WIDTH - 12, 280), outline=BLACK, width=1, fill=WHITE)
+    days = resort["days"]
+    y_base = 258
+    draw.line((18, y_base, WIDTH - 18, y_base), fill=GRAY_MED, width=1)
+    if days:
+        col_w = (WIDTH - 24) / len(days)
+        max_bar_snow = max([10.0] + [d["snow_cm"] for d in days])
+        for i, day in enumerate(days):
+            cx = 12 + (i + 0.5) * col_w
+            sc = day["snow_cm"]
+            if sc >= 0.1:
+                bh = max(4, round((sc / max_bar_snow) * 34))
+                draw.rectangle((cx - 18, y_base - bh, cx + 18, y_base), fill=BLACK)
+                s_lbl = fmt_snow_cm(sc, signed=False)
+                draw_centered(draw, cx, max(205, y_base - bh - 15), s_lbl, fonts["b12"], BLACK)
+            else:
+                draw.rectangle((cx - 16, y_base - 2, cx + 16, y_base), fill=GRAY_MED)
+                draw_centered(draw, cx, y_base - 17, "0 cm", fonts["b12"], BLACK)
+            dt = datetime.strptime(day["date"][:10], "%Y-%m-%d")
+            draw_centered(draw, cx, 262, DAYS_SL[dt.weekday()], fonts["b12"], BLACK)
+
+    # --- 4. 7-DAY DETAILED SKI FORECAST TABLE (y: 290..758) ---
+    draw.text((12, 290), f"7-DNEVNA NAPOVED · {resort['name'].upper()}", font=fonts["b14"], fill=BLACK)
+    sub_tbl = "Temp · Nov sneg · Višina"
+    draw.text((WIDTH - 12 - draw.textlength(sub_tbl, font=fonts["b12"]), 292), sub_tbl, font=fonts["b12"], fill=BLACK)
+
+    ty0, row_h = 310, 64
+    n_rows = len(days)
+    draw.rectangle((12, ty0, WIDTH - 12, ty0 + 7 * row_h), outline=BLACK, width=2, fill=WHITE)
+
+    w_min = min((d["tmin"] for d in days), default=0)
+    w_max = max((d["tmax"] for d in days), default=10)
+
+    for i, day in enumerate(days):
+        ry = ty0 + i * row_h
+        row_bg = GRAY_BG if i == 0 else WHITE
+        if i == 0:
+            draw.rectangle((14, ry + 2, WIDTH - 14, ry + row_h), fill=GRAY_BG)
+        else:
+            draw.line((12, ry, WIDTH - 12, ry), fill=GRAY_DARK, width=1)
+
+        draw.text((20, ry + 9), fmt_date_sl(day["date"]), font=fonts["b16"], fill=BLACK)
+        if i == 0:
+            draw_pill(draw, 20, ry + 34, "JUTRI", fonts["b11"], fill=BLACK, text_fill=WHITE, pad_x=6, h=20)
+        elif day["freezing_m"] is not None:
+            draw.text((20, ry + 36), f"0°C: {day['freezing_m']}m", font=fonts["b12"], fill=BLACK)
+
+        draw_weather_icon(
+            draw,
+            126,
+            ry + 12,
+            40,
+            day["weather_code"],
+            fg=BLACK,
+            bg=row_bg,
+            cloud_back=GRAY_LIGHT if i == 0 else GRAY_BG,
+        )
+
+        draw.text((170, ry + 10), fit_text(draw, wmo_label(day["weather_code"]), fonts["b14"], 130), font=fonts["b14"], fill=BLACK)
+        draw.text((170, ry + 35), f"Veter: {day['wind_max']} km/h", font=fonts["b12"], fill=BLACK)
+
+        tmin_s = f"{day['tmin']}°"
+        draw.text((342 - draw.textlength(tmin_s, font=fonts["b15"]), ry + 22), tmin_s, font=fonts["b15"], fill=BLACK)
+        draw_temp_range_bar(draw, 348, ry + 27, 50, 10, day["tmin"], day["tmax"], w_min, w_max)
+        draw.text((404, ry + 22), f"{day['tmax']}°", font=fonts["b15"], fill=BLACK)
+
+        sc = day["snow_cm"]
+        if sc >= 0.5:
+            s_lbl = fmt_snow_cm(sc, signed=True)
+            sw_p = draw.textlength(s_lbl, font=fonts["b14"]) + 14
+            draw_pill(draw, 580 - sw_p, ry + 9, s_lbl, fonts["b14"], fill=BLACK, text_fill=WHITE, pad_x=7, h=23)
+        elif sc >= 0.1:
+            p_lbl = "+<1 cm"
+            draw.text((580 - draw.textlength(p_lbl, font=fonts["b14"]), ry + 11), p_lbl, font=fonts["b14"], fill=BLACK)
+        elif day["rain_mm"] >= 0.2:
+            p_lbl = f"Dež {day['rain_mm']:.1f} mm".replace(".", ",")
+            draw.text((580 - draw.textlength(p_lbl, font=fonts["b13"]), ry + 11), p_lbl, font=fonts["b13"], fill=BLACK)
+        else:
+            p_lbl = "0 cm"
+            draw.text((580 - draw.textlength(p_lbl, font=fonts["b14"]), ry + 11), p_lbl, font=fonts["b14"], fill=BLACK)
+
+        d_lbl = f"Višina: {day['snow_depth_cm']} cm"
+        draw.text((580 - draw.textlength(d_lbl, font=fonts["b12"]), ry + 38), d_lbl, font=fonts["b12"], fill=BLACK)
+
+    # --- 5. FOOTER (y: 773..798) ---
+    draw_page_footer(draw, fonts, page_num, total_pages, prev_label, next_label, updated_hm)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     img.convert("L").save(out_path, format="PNG")
@@ -1171,15 +1803,30 @@ def main() -> None:
     from generate_color import render_color_dashboard
 
     gameljne = fetch_gameljne()
+    ljubljana = fetch_ljubljana()
     resorts = fetch_resorts()
     out_dir = Path(__file__).resolve().parent / "output"
+
+    pages: list[tuple[Path, str]] = []
     out_path = out_dir / "weather.png"
     render_dashboard(gameljne, resorts, out_path)
+    pages.append((out_path, "Page 1: Overview"))
 
-    with Image.open(out_path) as check:
-        assert check.size == (WIDTH, HEIGHT), f"Unexpected size: {check.size}"
-        assert check.mode == "L", f"Unexpected mode: {check.mode}"
-    print(f"Generated {out_path} ({WIDTH}x{HEIGHT}, mode=L)")
+    p2_path = out_dir / "page-2.png"
+    render_ljubljana_page(ljubljana, gameljne, p2_path)
+    pages.append((p2_path, "Page 2: Ljubljana 7d"))
+
+    for i, resort in enumerate(resorts):
+        p_num = i + 3
+        p_path = out_dir / f"page-{p_num}.png"
+        render_resort_page(resort, resorts, gameljne, p_num, p_path)
+        pages.append((p_path, f"Page {p_num}: {resort['name']} 7d"))
+
+    for path, desc in pages:
+        with Image.open(path) as check:
+            assert check.size == (WIDTH, HEIGHT), f"Unexpected size for {path}: {check.size}"
+            assert check.mode == "L", f"Unexpected mode for {path}: {check.mode}"
+        print(f"Generated {path} ({WIDTH}x{HEIGHT}, mode=L) - {desc}")
 
     color_path = out_dir / "weather-color.png"
     render_color_dashboard(gameljne, resorts, color_path)

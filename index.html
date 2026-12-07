@@ -9,28 +9,85 @@
   <title>Vreme · Zgornje Gameljne &amp; Smučišča</title>
   <style>
     :root {
-      --bg-light: #e5ebf3;
-      --bg-dark: #0f172a;
-      --bar-light: rgba(255, 255, 255, 0.88);
-      --bar-dark: rgba(30, 41, 59, 0.88);
-      --text-light: #0f2942;
-      --text-dark: #f1f5f9;
+      --bg-light: #eef3f9;
+      --bg-dark: #0b1220;
+      --card-light: #ffffff;
+      --card-dark: #131c2e;
+      --card-border-light: #cbd5e1;
+      --card-border-dark: #26354d;
+      --card-header-light: #eff6ff;
+      --card-header-dark: #19263d;
+      --ink-navy-light: #0f2942;
+      --ink-navy-dark: #e2e8f0;
+      --ink-light: #0f172a;
+      --ink-dark: #f8fafc;
       --muted-light: #475569;
       --muted-dark: #94a3b8;
-      --border-light: #cbd5e1;
-      --border-dark: #334155;
-      --btn-bg-light: #0284c7;
-      --btn-bg-dark: #38bdf8;
-      --btn-fg-light: #ffffff;
-      --btn-fg-dark: #0f172a;
+      --subtle-light: #94a3b8;
+      --subtle-dark: #64748b;
+      --accent-light: #2563eb;
+      --accent-dark: #60a5fa;
+      --accent-soft-light: #dbeafe;
+      --accent-soft-dark: #1e3a5f;
+      --glacier-light: #0284c7;
+      --glacier-dark: #38bdf8;
+      --glacier-text-light: #0369a1;
+      --glacier-text-dark: #7dd3fc;
+      --snow-bg-light: #e0f2fe;
+      --snow-bg-dark: #0f2942;
+      --snow-border-light: #0284c7;
+      --snow-border-dark: #38bdf8;
+      --snow-ink-light: #0c4a6e;
+      --snow-ink-dark: #e0f2fe;
+      --bar-track-light: #e2e8f0;
+      --bar-track-dark: #23324a;
+      --ok-bg-light: #dcfce7;
+      --ok-bg-dark: #123524;
+      --ok-border-light: #86efac;
+      --ok-border-dark: #22c55e;
+      --ok-ink-light: #166534;
+      --ok-ink-dark: #bbf7d0;
+      --temp-cold-light: #1d4ed8;
+      --temp-cold-dark: #60a5fa;
+      --temp-warm-light: #d97706;
+      --temp-warm-dark: #fbbf24;
+      --temp-hot-light: #dc2626;
+      --temp-hot-dark: #f87171;
+      --trend-up-light: #047857;
+      --trend-up-dark: #34d399;
+      --trend-down-light: #b45309;
+      --trend-down-dark: #fbbf24;
+      --cloud-fill-light: #ffffff;
+      --cloud-fill-dark: #1e293b;
+      --cloud-back-light: #cbd5e1;
+      --cloud-back-dark: #475569;
 
       --bg: var(--bg-light);
-      --bar: var(--bar-light);
-      --text: var(--text-light);
+      --card: var(--card-light);
+      --card-border: var(--card-border-light);
+      --card-header: var(--card-header-light);
+      --ink-navy: var(--ink-navy-light);
+      --ink: var(--ink-light);
       --muted: var(--muted-light);
-      --border: var(--border-light);
-      --btn-bg: var(--btn-bg-light);
-      --btn-fg: var(--btn-fg-light);
+      --subtle: var(--subtle-light);
+      --accent: var(--accent-light);
+      --accent-soft: var(--accent-soft-light);
+      --glacier: var(--glacier-light);
+      --glacier-text: var(--glacier-text-light);
+      --snow-bg: var(--snow-bg-light);
+      --snow-border: var(--snow-border-light);
+      --snow-ink: var(--snow-ink-light);
+      --bar-track: var(--bar-track-light);
+      --ok-bg: var(--ok-bg-light);
+      --ok-border: var(--ok-border-light);
+      --ok-ink: var(--ok-ink-light);
+      --temp-cold: var(--temp-cold-light);
+      --temp-warm: var(--temp-warm-light);
+      --temp-hot: var(--temp-hot-light);
+      --trend-up: var(--trend-up-light);
+      --trend-down: var(--trend-down-light);
+      --cloud-fill: var(--cloud-fill-light);
+      --cloud-back: var(--cloud-back-light);
 
       color-scheme: light dark;
     }
@@ -38,24 +95,62 @@
     @media (prefers-color-scheme: dark) {
       :root {
         --bg: var(--bg-dark);
-        --bar: var(--bar-dark);
-        --text: var(--text-dark);
+        --card: var(--card-dark);
+        --card-border: var(--card-border-dark);
+        --card-header: var(--card-header-dark);
+        --ink-navy: var(--ink-navy-dark);
+        --ink: var(--ink-dark);
         --muted: var(--muted-dark);
-        --border: var(--border-dark);
-        --btn-bg: var(--btn-bg-dark);
-        --btn-fg: var(--btn-fg-dark);
+        --subtle: var(--subtle-dark);
+        --accent: var(--accent-dark);
+        --accent-soft: var(--accent-soft-dark);
+        --glacier: var(--glacier-dark);
+        --glacier-text: var(--glacier-text-dark);
+        --snow-bg: var(--snow-bg-dark);
+        --snow-border: var(--snow-border-dark);
+        --snow-ink: var(--snow-ink-dark);
+        --bar-track: var(--bar-track-dark);
+        --ok-bg: var(--ok-bg-dark);
+        --ok-border: var(--ok-border-dark);
+        --ok-ink: var(--ok-ink-dark);
+        --temp-cold: var(--temp-cold-dark);
+        --temp-warm: var(--temp-warm-dark);
+        --temp-hot: var(--temp-hot-dark);
+        --trend-up: var(--trend-up-dark);
+        --trend-down: var(--trend-down-dark);
+        --cloud-fill: var(--cloud-fill-dark);
+        --cloud-back: var(--cloud-back-dark);
       }
     }
 
     @supports (color: light-dark(white, black)) {
       :root {
         --bg: light-dark(var(--bg-light), var(--bg-dark));
-        --bar: light-dark(var(--bar-light), var(--bar-dark));
-        --text: light-dark(var(--text-light), var(--text-dark));
+        --card: light-dark(var(--card-light), var(--card-dark));
+        --card-border: light-dark(var(--card-border-light), var(--card-border-dark));
+        --card-header: light-dark(var(--card-header-light), var(--card-header-dark));
+        --ink-navy: light-dark(var(--ink-navy-light), var(--ink-navy-dark));
+        --ink: light-dark(var(--ink-light), var(--ink-dark));
         --muted: light-dark(var(--muted-light), var(--muted-dark));
-        --border: light-dark(var(--border-light), var(--border-dark));
-        --btn-bg: light-dark(var(--btn-bg-light), var(--btn-bg-dark));
-        --btn-fg: light-dark(var(--btn-fg-light), var(--btn-fg-dark));
+        --subtle: light-dark(var(--subtle-light), var(--subtle-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+        --glacier: light-dark(var(--glacier-light), var(--glacier-dark));
+        --glacier-text: light-dark(var(--glacier-text-light), var(--glacier-text-dark));
+        --snow-bg: light-dark(var(--snow-bg-light), var(--snow-bg-dark));
+        --snow-border: light-dark(var(--snow-border-light), var(--snow-border-dark));
+        --snow-ink: light-dark(var(--snow-ink-light), var(--snow-ink-dark));
+        --bar-track: light-dark(var(--bar-track-light), var(--bar-track-dark));
+        --ok-bg: light-dark(var(--ok-bg-light), var(--ok-bg-dark));
+        --ok-border: light-dark(var(--ok-border-light), var(--ok-border-dark));
+        --ok-ink: light-dark(var(--ok-ink-light), var(--ok-ink-dark));
+        --temp-cold: light-dark(var(--temp-cold-light), var(--temp-cold-dark));
+        --temp-warm: light-dark(var(--temp-warm-light), var(--temp-warm-dark));
+        --temp-hot: light-dark(var(--temp-hot-light), var(--temp-hot-dark));
+        --trend-up: light-dark(var(--trend-up-light), var(--trend-up-dark));
+        --trend-down: light-dark(var(--trend-down-light), var(--trend-down-dark));
+        --cloud-fill: light-dark(var(--cloud-fill-light), var(--cloud-fill-dark));
+        --cloud-back: light-dark(var(--cloud-back-light), var(--cloud-back-dark));
       }
     }
 
@@ -67,122 +162,1360 @@
       margin: 0;
       min-height: 100dvh;
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: max(10px, env(safe-area-inset-top)) 10px max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+    }
+
+    .board {
+      width: 100%;
+      max-width: 650px;
+      container-type: inline-size;
+      container-name: board;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      padding: env(safe-area-inset-top, 8px) 10px calc(env(safe-area-inset-bottom, 12px) + 12px);
+      gap: 9px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--card-border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* --- HERO --- */
+    .hero {
+      padding: 12px 14px 13px;
+      display: flex;
+      flex-direction: column;
       gap: 10px;
     }
 
-    .toolbar {
-      width: 100%;
-      max-width: 620px;
+    .hero-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 8px 12px;
-      background: var(--bar);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      backdrop-filter: blur(8px);
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 2.5px solid var(--accent);
     }
 
-    .title {
-      font-size: 0.95rem;
-      font-weight: 700;
+    .hero-title {
+      font-size: clamp(1.1rem, 0.85rem + 1.2vw, 1.45rem);
+      font-weight: 800;
+      color: var(--ink-navy);
       letter-spacing: 0.01em;
     }
 
-    .subtitle {
-      font-size: 0.78rem;
+    .hero-head-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hero-time {
+      font-size: clamp(0.82rem, 0.72rem + 0.5vw, 0.98rem);
       color: var(--muted);
+      font-weight: 500;
     }
 
     .refresh-btn {
       appearance: none;
       border: 0;
       border-radius: 8px;
-      background: var(--btn-bg);
-      color: var(--btn-fg);
+      background: var(--glacier);
+      color: #ffffff;
       font-weight: 700;
-      font-size: 0.9rem;
-      padding: 8px 14px;
+      font-size: 0.82rem;
+      padding: 6px 11px;
       cursor: pointer;
+    }
+
+    .refresh-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .hero-main {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-icon {
+      width: 92px;
+      height: 92px;
+      flex-shrink: 0;
+    }
+
+    .hero-temp {
+      font-size: clamp(3.4rem, 2.2rem + 5vw, 5.1rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .hero-cond {
+      font-size: clamp(1.35rem, 1.05rem + 1.4vw, 1.85rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 2px;
+    }
+
+    .hero-line {
+      font-size: clamp(0.92rem, 0.8rem + 0.6vw, 1.08rem);
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .hero-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+
+    .hazards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      line-height: 1.15;
+    }
+
+    .pill-ok {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border: 1.5px solid var(--ok-border);
+    }
+
+    .pill-poledica {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .pill-megla {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    .pill-vetrovno {
+      background: #7c3aed;
+      color: #ffffff;
+    }
+
+    .pressure-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+
+    .pressure-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .pressure-now {
+      font-size: clamp(1rem, 0.88rem + 0.6vw, 1.18rem);
+      font-weight: 800;
+    }
+
+    .pressure-6h {
+      font-size: clamp(0.84rem, 0.76rem + 0.4vw, 0.95rem);
+      font-weight: 700;
+    }
+
+    .sparkline {
+      width: 112px;
+      height: 50px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    /* --- SUN & MOON BAR --- */
+    .astro-bar {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sun-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: clamp(0.84rem, 0.76rem + 0.35vw, 0.96rem);
+    }
+
+    .sun-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 800;
+    }
+
+    .sun-icon {
+      width: 20px;
+      height: 16px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .daylight-len {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .daylight-delta {
+      font-weight: 800;
+    }
+
+    .moon-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-left: 12px;
+      border-left: 1.5px solid var(--card-border);
+      font-size: clamp(0.84rem, 0.76rem + 0.35vw, 0.94rem);
+      font-weight: 800;
+      color: var(--ink-navy);
+    }
+
+    .moon-icon {
+      width: 22px;
+      height: 22px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    /* --- 3 DAYS --- */
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .day-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-bottom: 10px;
+    }
+
+    .day-head {
+      width: 100%;
+      background: var(--card-header);
+      border-bottom: 1.5px solid var(--card-border);
+      padding: 6px 4px;
+      font-size: clamp(0.85rem, 0.76rem + 0.4vw, 1rem);
+      font-weight: 800;
+      color: var(--ink-navy);
+    }
+
+    .day-icon {
+      width: 54px;
+      height: 54px;
+      margin: 4px 0 2px;
+    }
+
+    .day-temps {
+      font-size: clamp(1.15rem, 0.9rem + 1.1vw, 1.5rem);
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .day-sep {
+      color: var(--subtle);
+    }
+
+    .day-cond {
+      font-size: clamp(0.82rem, 0.75rem + 0.35vw, 0.94rem);
+      color: var(--muted);
+      margin: 3px 6px 8px;
+      line-height: 1.2;
+    }
+
+    .day-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5px;
+      padding: 0 6px;
+      margin-top: auto;
+    }
+
+    .day-tags .pill {
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+    }
+
+    .day-precip {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: auto;
+    }
+
+    /* --- SNOW BANNER --- */
+    .snow-banner {
+      background: var(--snow-bg);
+      border: 2px solid var(--snow-border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .snow-banner.is-active {
+      background: #0369a1;
+      border-color: #0c4a6e;
+      color: #ffffff;
+    }
+
+    .snow-flake {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+
+    .snow-headline {
+      font-size: clamp(1.1rem, 0.92rem + 1vw, 1.44rem);
+      font-weight: 800;
+      color: var(--snow-ink);
+      line-height: 1.18;
+    }
+
+    .snow-detail {
+      font-size: clamp(0.88rem, 0.8rem + 0.45vw, 1.02rem);
+      font-weight: 700;
+      color: var(--ink-navy);
+      margin-top: 3px;
+    }
+
+    .snow-banner.is-active .snow-headline,
+    .snow-banner.is-active .snow-detail {
+      color: #ffffff;
+    }
+
+    /* --- SKI RESORTS --- */
+    .section-head {
+      font-size: clamp(1rem, 0.86rem + 0.7vw, 1.15rem);
+      font-weight: 800;
+      color: var(--ink-navy);
+      padding-bottom: 5px;
+      border-bottom: 2.5px solid var(--glacier);
+      margin-top: 2px;
+    }
+
+    .ski-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .ski-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .ski-card {
+      padding: 10px 11px 11px;
+      border-top: 4px solid var(--glacier);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ski-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ski-name {
+      font-size: clamp(1rem, 0.88rem + 0.5vw, 1.14rem);
+      font-weight: 800;
+      color: var(--ink-navy);
+    }
+
+    .ski-elev {
+      font-size: 0.78rem;
+      color: var(--muted);
       white-space: nowrap;
     }
 
-    .refresh-btn:active {
-      transform: scale(0.97);
-    }
-
-    .board-wrap {
-      width: 100%;
-      max-width: 620px;
+    .ski-mid {
       display: flex;
-      justify-content: center;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
-    #dash {
+    .ski-depth {
+      font-size: clamp(1.38rem, 1.15rem + 1vw, 1.7rem);
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .ski-wx {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ski-temp {
+      font-size: clamp(0.95rem, 0.86rem + 0.4vw, 1.08rem);
+      font-weight: 800;
+    }
+
+    .ski-icon {
+      width: 36px;
+      height: 36px;
+    }
+
+    .ski-bar-track {
       width: 100%;
-      height: auto;
-      display: block;
-      border-radius: 14px;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
-      background: #eef3f9;
+      height: 10px;
+      background: var(--bar-track);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .ski-bar-fill {
+      height: 100%;
+      background: var(--glacier);
+      border-radius: 999px;
+    }
+
+    .ski-next {
+      font-size: clamp(0.76rem, 0.7rem + 0.25vw, 0.86rem);
+      font-weight: 700;
+      color: var(--glacier-text);
+    }
+
+    .ski-next.is-none {
+      font-weight: 500;
+      color: var(--subtle);
+    }
+
+    /* --- FOOTER --- */
+    .footer {
+      border-top: 1px solid var(--card-border);
+      padding-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .error-banner {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1.5px solid #fca5a5;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    @container board (max-width: 480px) {
+      .hero-main {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .hero-icon {
+        width: 74px;
+        height: 74px;
+      }
+      .pressure-box {
+        width: 100%;
+        justify-content: space-between;
+        margin-left: 0;
+      }
+      .moon-group {
+        border-left: 0;
+        padding-left: 0;
+        padding-top: 4px;
+        border-top: 1px solid var(--card-border);
+        width: 100%;
+      }
+      .ski-row-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .ski-row-3 > :last-child {
+        grid-column: 1 / -1;
+      }
+      .day-icon {
+        width: 44px;
+        height: 44px;
+      }
+      .day-tags .pill {
+        font-size: 0.68rem;
+        padding: 3px 6px;
+      }
     }
   </style>
 </head>
 <body>
-  <header class="toolbar">
-    <div>
-      <div class="title">Vreme · Zg. Gameljne &amp; Smučišča</div>
-      <div class="subtitle" id="status">Samodejno posodobljeno na 1 uro</div>
-    </div>
-    <button type="button" class="refresh-btn" id="refreshBtn">Osveži</button>
-  </header>
+  <main class="board" id="app">
+    <section class="card hero">
+      <div class="hero-head">
+        <div class="hero-title">ZGORNJE GAMELJNE</div>
+        <div class="hero-head-right">
+          <span class="hero-time" id="hdrTime">Nalagam ...</span>
+          <button type="button" class="refresh-btn" id="refreshBtn">Osveži</button>
+        </div>
+      </div>
+      <div id="errorBox" class="error-banner" hidden></div>
+      <div class="hero-main">
+        <div class="hero-left">
+          <div class="hero-icon" id="heroIcon"></div>
+          <div class="hero-temp" id="heroTemp">--°</div>
+        </div>
+        <div class="hero-right">
+          <div class="hero-cond" id="heroCond">Nalagam podatke ...</div>
+          <div class="hero-line" id="heroLine1">Občutek: -- · Danes: --</div>
+          <div class="hero-line" id="heroLine2">Veter: -- · Sunki: --</div>
+        </div>
+      </div>
+      <div class="hero-bottom">
+        <div class="hazards" id="heroHazards"></div>
+        <div class="pressure-box">
+          <div class="pressure-text">
+            <div class="pressure-now" id="pressureNow">Tlak: -- hPa</div>
+            <div class="pressure-6h" id="pressure6h">6h: --</div>
+          </div>
+          <svg class="sparkline" id="sparkline" viewBox="0 0 112 50" aria-label="6-urni tlak"></svg>
+        </div>
+      </div>
+    </section>
 
-  <main class="board-wrap">
-    <img
-      id="dash"
-      src="output/weather-color.png"
-      alt="Vremenska napoved za Zgornje Gameljne in smučišča"
-      width="1200"
-      height="1600"
-      fetchpriority="high"
-    >
+    <section class="card astro-bar" aria-label="Sonce in luna">
+      <div class="sun-group">
+        <span class="sun-item"><span class="sun-icon" id="sunriseIcon"></span><span id="sunriseTime">--:--</span></span>
+        <span class="sun-item"><span class="sun-icon" id="sunsetIcon"></span><span id="sunsetTime">--:--</span></span>
+        <span>
+          <span class="daylight-len" id="daylightLen">· Dan --</span>
+          <span class="daylight-delta" id="daylightDelta"></span>
+        </span>
+      </div>
+      <div class="moon-group">
+        <span class="moon-icon" id="moonIcon"></span>
+        <span id="moonLabel">--</span>
+      </div>
+    </section>
+
+    <section class="days-grid" id="daysGrid"></section>
+
+    <section class="snow-banner" id="snowBanner">
+      <div class="snow-flake" id="snowFlakeIcon"></div>
+      <div>
+        <div class="snow-headline" id="snowHeadline">Preverjam napoved sneženja ...</div>
+        <div class="snow-detail" id="snowDetail"></div>
+      </div>
+    </section>
+
+    <div class="section-head">SMUČIŠČA · VIŠINA SNEGA</div>
+    <section class="ski-row-3" id="skiRow1"></section>
+    <section class="ski-row-2" id="skiRow2"></section>
+
+    <footer class="footer">
+      <span>Open-Meteo · ICON-D2 / ICON-EU / ECMWF</span>
+      <span id="footerRefresh">Osveženo: --:-- · Naslednje: --:--</span>
+    </footer>
   </main>
 
   <script>
-    const dash = document.getElementById("dash");
-    const btn = document.getElementById("refreshBtn");
-    const status = document.getElementById("status");
+    const GAMELJNE_URL =
+      "https://api.open-meteo.com/v1/forecast" +
+      "?latitude=46.1225&longitude=14.4875" +
+      "&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,weather_code,wind_speed_10m,wind_gusts_10m,snowfall" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset,daylight_duration" +
+      "&hourly=snowfall,weather_code,temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,pressure_msl" +
+      "&past_days=1&forecast_days=16&timezone=Europe%2FLjubljana";
 
-    function reloadBoard() {
-      btn.disabled = true;
-      btn.textContent = "Nalagam ...";
-      const ts = Date.now();
-      dash.src = "output/weather-color.png?t=" + ts;
+    const RESORTS = [
+      { name: "Vogel", lat: 46.2625, lon: 13.8125, elev: 1650 },
+      { name: "Krvavec", lat: 46.2983, lon: 14.5333, elev: 1750 },
+      { name: "Nassfeld", lat: 46.5608, lon: 13.2756, elev: 1800 },
+      { name: "Obertauern", lat: 47.2489, lon: 13.5586, elev: 1900 },
+      { name: "Tignes", lat: 45.4683, lon: 6.9056, elev: 2500 },
+    ];
+
+    const DAYS_SL = ["Pon", "Tor", "Sre", "Čet", "Pet", "Sob", "Ned"];
+    const MONTHS_SL = ["", "jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"];
+    const SNOW_CODES = new Set([71, 73, 75, 77, 85, 86]);
+    const FOG_CODES = new Set([45, 48]);
+    const FREEZING_CODES = new Set([56, 57, 66, 67]);
+
+    const WMO_LABELS_SL = {
+      0: "Jasno", 1: "Pretežno jasno", 2: "Delno oblačno", 3: "Oblačno",
+      45: "Megla", 48: "Ivje / megla",
+      51: "Rahel ros", 53: "Rosi", 55: "Močan ros",
+      56: "Žled (ros)", 57: "Močan žled",
+      61: "Rahel dež", 63: "Dež", 65: "Močan dež",
+      66: "Žled", 67: "Močan žled",
+      71: "Rahel sneg", 73: "Sneg", 75: "Močan sneg", 77: "Snežna zrna",
+      80: "Rahle plohe", 81: "Plohe", 82: "Močne plohe",
+      85: "Rahle sn. plohe", 86: "Snežne plohe",
+      95: "Nevihta", 96: "Nevihta s točo", 99: "Močna nevihta",
+    };
+
+    const AUTO_REFRESH_MS = 15 * 60 * 1000;
+    let lastLoadedAt = 0;
+
+    function wmoLabel(code) {
+      if (code == null) return "Neznano";
+      return WMO_LABELS_SL[Number(code)] || "Spremenljivo";
     }
 
-    dash.addEventListener("load", () => {
-      btn.disabled = false;
-      btn.textContent = "Osveži";
+    function parseYmd(ymd) {
+      const [y, m, d] = ymd.slice(0, 10).split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d));
+    }
+
+    function slWeekday(dtUtc) {
+      return DAYS_SL[(dtUtc.getUTCDay() + 6) % 7];
+    }
+
+    function fmtDateSl(ymd) {
+      const dt = parseYmd(ymd);
+      return `${slWeekday(dt)}, ${dt.getUTCDate()}. ${MONTHS_SL[dt.getUTCMonth() + 1]}`;
+    }
+
+    function fmtShortDateSl(ymd) {
+      const dt = parseYmd(ymd);
+      return `${dt.getUTCDate()}. ${MONTHS_SL[dt.getUTCMonth() + 1]}`;
+    }
+
+    function fmtHeaderSl(iso) {
+      const dt = parseYmd(iso);
+      return `${slWeekday(dt)}, ${dt.getUTCDate()}. ${MONTHS_SL[dt.getUTCMonth() + 1]} · ${iso.slice(11, 16)}`;
+    }
+
+    function tempColorVar(t) {
+      if (t <= 0) return "var(--temp-cold)";
+      if (t <= 14) return "var(--ink)";
+      if (t <= 24) return "var(--temp-warm)";
+      return "var(--temp-hot)";
+    }
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function addSun(svg, cx, cy, r, sw) {
+      svg.appendChild(svgEl("circle", { cx, cy, r, fill: "#FBBF24", stroke: "#F59E0B", "stroke-width": sw }));
+      const inner = r * 1.35;
+      const outer = r * 1.85;
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        svg.appendChild(svgEl("line", {
+          x1: (cx + inner * Math.cos(a)).toFixed(1),
+          y1: (cy + inner * Math.sin(a)).toFixed(1),
+          x2: (cx + outer * Math.cos(a)).toFixed(1),
+          y2: (cy + outer * Math.sin(a)).toFixed(1),
+          stroke: "#F59E0B",
+          "stroke-width": sw,
+          "stroke-linecap": "round",
+        }));
+      }
+    }
+
+    function addCloud(svg, cx, cy, s, sw, fillVar, strokeColor) {
+      const d = `M ${(cx - 14 * s).toFixed(1)} ${(cy + 15 * s).toFixed(1)} ` +
+        `A ${(11 * s).toFixed(1)} ${(11 * s).toFixed(1)} 0 1 1 ${(cx - 12 * s).toFixed(1)} ${(cy - 5 * s).toFixed(1)} ` +
+        `A ${(14 * s).toFixed(1)} ${(14 * s).toFixed(1)} 0 0 1 ${(cx + 12 * s).toFixed(1)} ${(cy - 8 * s).toFixed(1)} ` +
+        `A ${(12 * s).toFixed(1)} ${(12 * s).toFixed(1)} 0 1 1 ${(cx + 15 * s).toFixed(1)} ${(cy + 15 * s).toFixed(1)} Z`;
+      svg.appendChild(svgEl("path", {
+        d,
+        fill: fillVar,
+        stroke: strokeColor,
+        "stroke-width": sw,
+        "stroke-linejoin": "round",
+      }));
+    }
+
+    function addSnowflake(svg, cx, cy, r, color, sw) {
+      for (let k = 0; k < 3; k++) {
+        const a = (k * Math.PI) / 3;
+        const dx = r * Math.cos(a);
+        const dy = r * Math.sin(a);
+        svg.appendChild(svgEl("line", {
+          x1: (cx - dx).toFixed(1), y1: (cy - dy).toFixed(1),
+          x2: (cx + dx).toFixed(1), y2: (cy + dy).toFixed(1),
+          stroke: color, "stroke-width": sw, "stroke-linecap": "round",
+        }));
+      }
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3;
+        const bx = cx + r * 0.62 * Math.cos(a);
+        const by = cy + r * 0.62 * Math.sin(a);
+        for (const sign of [-1, 1]) {
+          const ba = a + sign * 0.75;
+          svg.appendChild(svgEl("line", {
+            x1: bx.toFixed(1), y1: by.toFixed(1),
+            x2: (bx + r * 0.28 * Math.cos(ba)).toFixed(1),
+            y2: (by + r * 0.28 * Math.sin(ba)).toFixed(1),
+            stroke: color, "stroke-width": Math.max(1.5, sw - 0.8), "stroke-linecap": "round",
+          }));
+        }
+      }
+    }
+
+    function createWeatherSvg(code) {
+      const c = code == null ? 0 : Number(code);
+      const svg = svgEl("svg", { viewBox: "0 0 64 64", "aria-hidden": "true" });
+      if (c === 0) {
+        addSun(svg, 32, 32, 13, 2.8);
+      } else if (c === 1 || c === 2) {
+        addSun(svg, 22, 22, 9.5, 2.5);
+        addCloud(svg, 35, 37, 0.9, 2.5, "var(--cloud-fill)", "#475569");
+      } else if (c === 3) {
+        addCloud(svg, 26, 27, 0.8, 2.2, "var(--cloud-back)", "#94a3b8");
+        addCloud(svg, 35, 36, 0.98, 2.6, "var(--cloud-fill)", "#475569");
+      } else if (FOG_CODES.has(c)) {
+        addCloud(svg, 32, 23, 0.85, 2.5, "var(--cloud-fill)", "#475569");
+        for (let r = 0; r < 3; r++) {
+          const yy = 42 + r * 6.5;
+          svg.appendChild(svgEl("line", { x1: 12, y1: yy, x2: 52, y2: yy, stroke: "#64748B", "stroke-width": 2.6, "stroke-linecap": "round" }));
+        }
+      } else if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(c)) {
+        addCloud(svg, 32, 24, 0.94, 2.5, "var(--cloud-fill)", "#475569");
+        const drops = [53, 55, 63, 65, 81, 82].includes(c) ? [-11, 0, 11] : [-7, 7];
+        for (const dx of drops) {
+          svg.appendChild(svgEl("line", {
+            x1: 32 + dx, y1: 42, x2: 28 + dx, y2: 54,
+            stroke: "#2563EB", "stroke-width": 2.8, "stroke-linecap": "round",
+          }));
+        }
+      } else if (SNOW_CODES.has(c)) {
+        addCloud(svg, 32, 23, 0.92, 2.5, "var(--cloud-fill)", "#475569");
+        addSnowflake(svg, 22, 49, 5.5, "#0EA5E9", 1.8);
+        addSnowflake(svg, 42, 49, 5.5, "#0EA5E9", 1.8);
+      } else if (c >= 95) {
+        addCloud(svg, 32, 22, 0.92, 2.5, "var(--cloud-fill)", "#475569");
+        svg.appendChild(svgEl("polyline", {
+          points: "34,37 26,48 33,48 28,59",
+          fill: "none", stroke: "#EAB308", "stroke-width": 3.2, "stroke-linejoin": "round", "stroke-linecap": "round",
+        }));
+      } else {
+        addCloud(svg, 32, 32, 0.95, 2.5, "var(--cloud-fill)", "#475569");
+      }
+      return svg;
+    }
+
+    function createSunHorizonSvg(rising) {
+      const svg = svgEl("svg", { viewBox: "0 0 40 32", "aria-hidden": "true" });
+      const chevCol = rising ? "#F59E0B" : "#B45309";
+      const pts = rising ? "13.6,9 20,2.6 26.4,9" : "13.6,2.6 20,9 26.4,2.6";
+      svg.appendChild(svgEl("polyline", {
+        points: pts, fill: "none", stroke: chevCol, "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round",
+      }));
+      const hy = 28;
+      const r = 10.5;
+      for (const deg of [200, 232, 308, 340]) {
+        const a = (deg * Math.PI) / 180;
+        svg.appendChild(svgEl("line", {
+          x1: (20 + r * 1.25 * Math.cos(a)).toFixed(1),
+          y1: (hy + r * 1.25 * Math.sin(a)).toFixed(1),
+          x2: (20 + r * 1.62 * Math.cos(a)).toFixed(1),
+          y2: (hy + r * 1.62 * Math.sin(a)).toFixed(1),
+          stroke: "#F59E0B", "stroke-width": 2.4, "stroke-linecap": "round",
+        }));
+      }
+      svg.appendChild(svgEl("path", {
+        d: `M ${(20 - r).toFixed(1)} ${hy} A ${r} ${r} 0 0 1 ${(20 + r).toFixed(1)} ${hy} Z`,
+        fill: "#FBBF24", stroke: "#F59E0B", "stroke-width": 2.4,
+      }));
+      svg.appendChild(svgEl("line", { x1: 2, y1: hy, x2: 38, y2: hy, stroke: "#F59E0B", "stroke-width": 2.6, "stroke-linecap": "round" }));
+      return svg;
+    }
+
+    function createMoonSvg(phase) {
+      const svg = svgEl("svg", { viewBox: "0 0 40 40", "aria-hidden": "true" });
+      const cx = 20, cy = 20, r = 16;
+      const k = Math.cos(2 * Math.PI * phase);
+      const rx = Math.max(0.5, Math.abs(k) * r);
+      svg.appendChild(svgEl("circle", { cx, cy, r, fill: "#1E293B" }));
+      if (phase > 0.02 && phase < 0.98) {
+        const waxing = phase <= 0.5;
+        const litTopToBot = waxing ? 1 : 0;
+        const termSweep = waxing ? (k >= 0 ? 0 : 1) : (k >= 0 ? 1 : 0);
+        const d = `M ${cx} ${cy - r} A ${r} ${r} 0 0 ${litTopToBot} ${cx} ${cy + r} ` +
+          `A ${rx.toFixed(2)} ${r} 0 0 ${termSweep} ${cx} ${cy - r} Z`;
+        svg.appendChild(svgEl("path", { d, fill: "#FEF08A" }));
+      } else if (phase <= 0.02 || phase >= 0.98) {
+        svg.appendChild(svgEl("circle", { cx, cy, r, fill: "#1E293B" }));
+      }
+      if (phase > 0.48 && phase < 0.52) {
+        svg.appendChild(svgEl("circle", { cx, cy, r, fill: "#FEF08A" }));
+      }
+      svg.appendChild(svgEl("circle", { cx, cy, r, fill: "none", stroke: "#475569", "stroke-width": 2 }));
+      return svg;
+    }
+
+    function mergeLocalModels(d2, eu, bm) {
+      const base = bm || eu || d2;
+      if (!base) throw new Error("Vsi viri za lokalno vreme so nedosegljivi");
+      const sources = [bm, eu, d2].filter(Boolean);
+      const merged = structuredClone(base);
+
+      const cur = {};
+      for (const s of sources) {
+        for (const [k, v] of Object.entries(s.current || {})) {
+          if (v != null) cur[k] = v;
+        }
+      }
+      merged.current = cur;
+
+      for (const section of ["hourly", "daily"]) {
+        const baseTimes = base[section]?.time || [];
+        const timeIdx = Object.fromEntries(baseTimes.map((t, i) => [t, i]));
+        for (const s of sources) {
+          if (s === base) continue;
+          const sec = s[section] || {};
+          const sTimes = sec.time || [];
+          for (const [field, vals] of Object.entries(sec)) {
+            if (field === "time" || !Array.isArray(vals)) continue;
+            if (!merged[section][field]) {
+              merged[section][field] = new Array(baseTimes.length).fill(null);
+            }
+            const dst = merged[section][field];
+            vals.forEach((v, j) => {
+              if (v == null || j >= sTimes.length) return;
+              const di = timeIdx[sTimes[j]];
+              if (di !== undefined) dst[di] = v;
+            });
+          }
+        }
+      }
+      return merged;
+    }
+
+    function findTodayIndex(g) {
+      const today = g.current.time.slice(0, 10);
+      const idx = g.daily.time.indexOf(today);
+      return idx >= 0 ? idx : 0;
+    }
+
+    function extractSunInfo(g, todayIdx) {
+      const d = g.daily || {};
+      const sr = (d.sunrise?.[todayIdx] || "").slice(11, 16) || "--:--";
+      const ss = (d.sunset?.[todayIdx] || "").slice(11, 16) || "--:--";
+      const durToday = d.daylight_duration?.[todayIdx];
+      const duration = durToday != null
+        ? `${Math.floor(Math.round(durToday / 60) / 60)}h ${String(Math.round(durToday / 60) % 60).padStart(2, "0")}m`
+        : "--";
+      let deltaSec = 0;
+      if (durToday != null && todayIdx > 0 && d.daylight_duration?.[todayIdx - 1] != null) {
+        deltaSec = Math.round(Number(durToday) - Number(d.daylight_duration[todayIdx - 1]));
+      }
+      const deltaMin = Math.round(deltaSec / 60);
+      const deltaStr = deltaMin > 0 ? `+${deltaMin}m` : deltaMin < 0 ? `${deltaMin}m` : "0m";
+      return { sunrise: sr, sunset: ss, duration, deltaSec, deltaStr };
+    }
+
+    function computeMoonPhase(g) {
+      const curT = g.current?.time;
+      const offset = Number(g.utc_offset_seconds ?? 3600);
+      let msUtc;
+      if (curT) {
+        const [dp, tp] = curT.split("T");
+        const [y, m, d] = dp.split("-").map(Number);
+        const [hh, mm] = tp.split(":").map(Number);
+        msUtc = Date.UTC(y, m - 1, d, hh, mm) - offset * 1000;
+      } else {
+        msUtc = Date.now();
+      }
+      const dt = new Date(msUtc);
+      let y = dt.getUTCFullYear();
+      let m = dt.getUTCMonth() + 1;
+      const d = dt.getUTCDate() + (dt.getUTCHours() + dt.getUTCMinutes() / 60) / 24;
+      if (m <= 2) { y -= 1; m += 12; }
+      const a = Math.floor(y / 100);
+      const b = 2 - a + Math.floor(a / 4);
+      const jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + b - 1524.5;
+      const synodic = 29.530588861;
+      const phase = (((jd - 2451550.259722) / synodic) % 1 + 1) % 1;
+      const illumPct = Math.round(0.5 * (1 - Math.cos(2 * Math.PI * phase)) * 100);
+
+      let label;
+      if (phase < 0.03 || phase >= 0.97) label = "Mlaj";
+      else if (phase < 0.22) label = "Rastoči srp";
+      else if (phase < 0.28) label = "Prvi krajec";
+      else if (phase < 0.47) label = "Rastoča luna";
+      else if (phase < 0.53) label = "Polna luna";
+      else if (phase < 0.72) label = "Padajoča luna";
+      else if (phase < 0.78) label = "Zadnji krajec";
+      else label = "Padajoči srp";
+
+      return { phase, shortLabel: `${label} ${illumPct}%` };
+    }
+
+    function detectHazards(g, todayIdx) {
+      const byDate = {};
+      g.hourly.time.forEach((t, i) => {
+        const d = t.slice(0, 10);
+        if (!byDate[d]) byDate[d] = [];
+        byDate[d].push([
+          Number(g.hourly.weather_code[i] || 0),
+          Number(g.hourly.temperature_2m[i] || 0),
+          Number(g.hourly.relative_humidity_2m[i] || 0),
+        ]);
+      });
+
+      const out = [];
+      for (let off = 0; off < 4; off++) {
+        const idx = todayIdx + off;
+        const dStr = g.daily.time[idx];
+        const dCode = Number(g.daily.weather_code[idx] || 0);
+        const dTmin = Number(g.daily.temperature_2m_min[idx] || 0);
+        const dPrec = Number(g.daily.precipitation_sum[idx] || 0);
+        const dWmax = Number(g.daily.wind_speed_10m_max[idx] || 0);
+        const dGmax = Number(g.daily.wind_gusts_10m_max[idx] || 0);
+        const rows = byDate[dStr] || [];
+        const tags = [];
+
+        const hasFreeze = FREEZING_CODES.has(dCode) || rows.some(([c]) => FREEZING_CODES.has(c));
+        const hasFrostMoist = dTmin <= 1.0 && (
+          dPrec >= 0.3 || rows.some(([c, temp, hum]) => temp <= 0.5 && (hum >= 92 || FOG_CODES.has(c)))
+        );
+        if (hasFreeze || hasFrostMoist) tags.push("POLEDICA");
+
+        const fogHours = rows.filter(([c]) => FOG_CODES.has(c)).length;
+        if (FOG_CODES.has(dCode) || fogHours >= 2) tags.push("MEGLA");
+
+        if (dWmax >= 28.0 || dGmax >= 45.0) tags.push("VETROVNO");
+        out.push(tags);
+      }
+      return out;
+    }
+
+    function extractPressure6h(g) {
+      const curH = g.current.time.slice(0, 13) + ":00";
+      let pIdx = g.hourly.time.indexOf(curH);
+      if (pIdx < 0) pIdx = g.hourly.time.length - 1;
+      const series = g.hourly.pressure_msl
+        .slice(Math.max(0, pIdx - 6), pIdx + 1)
+        .filter((v) => v != null)
+        .map(Number);
+      const curP = Number(g.current.pressure_msl ?? (series[series.length - 1] ?? 1013));
+      const pts = series.length ? series : [curP];
+      const delta = pts[pts.length - 1] - pts[0];
+      const trend = delta >= 1.0 ? "raste" : delta <= -1.0 ? "pada" : "stabilen";
+      return { curP, delta, series: pts, trend };
+    }
+
+    function renderSparkline(svg, series) {
+      svg.replaceChildren();
+      svg.appendChild(svgEl("rect", {
+        x: 1, y: 1, width: 110, height: 48, rx: 6,
+        fill: "var(--card-header)", stroke: "var(--card-border)", "stroke-width": 1.5,
+      }));
+      svg.appendChild(svgEl("line", {
+        x1: 6, y1: 25, x2: 106, y2: 25,
+        stroke: "var(--card-border)", "stroke-width": 1.2, "stroke-dasharray": "3 3",
+      }));
+      if (series.length < 2) {
+        svg.appendChild(svgEl("line", { x1: 8, y1: 25, x2: 104, y2: 25, stroke: "var(--accent)", "stroke-width": 2.4 }));
+        return;
+      }
+      const pMin = Math.min(...series);
+      const pMax = Math.max(...series);
+      const span = Math.max(3.0, pMax - pMin);
+      const vLow = (pMin + pMax) / 2 - span / 2;
+      const pts = series.map((v, i) => {
+        const x = 8 + (i / (series.length - 1)) * 96;
+        const y = 43 - ((v - vLow) / span) * 36;
+        return [x, y];
+      });
+      const linePts = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+      const areaPts = `${pts[0][0].toFixed(1)},46 ${linePts} ${pts[pts.length - 1][0].toFixed(1)},46`;
+      svg.appendChild(svgEl("polygon", { points: areaPts, fill: "var(--accent-soft)", opacity: "0.75" }));
+      svg.appendChild(svgEl("polyline", {
+        points: linePts, fill: "none", stroke: "var(--accent)", "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round",
+      }));
+      const [lx, ly] = pts[pts.length - 1];
+      svg.appendChild(svgEl("circle", { cx: lx.toFixed(1), cy: ly.toFixed(1), r: 3.5, fill: "var(--accent)" }));
+    }
+
+    function findNextSnow(g, todayIdx) {
+      const hourlySnow = {};
+      g.hourly.time.forEach((t, i) => {
+        const d = t.slice(0, 10);
+        hourlySnow[d] = (hourlySnow[d] || 0) + Number(g.hourly.snowfall[i] || 0);
+      });
+
+      const snowDays = [];
+      for (let i = todayIdx; i < g.daily.time.length; i++) {
+        const dStr = g.daily.time[i];
+        const sSum = Number(g.daily.snowfall_sum[i] || 0);
+        const hSum = hourlySnow[dStr] || 0;
+        const code = g.daily.weather_code[i];
+        if (sSum >= 0.1 || hSum >= 0.05 || (code != null && SNOW_CODES.has(Number(code)))) {
+          snowDays.push({ daysAhead: i - todayIdx, date: dStr, cm: Math.max(sSum, hSum), prob: g.daily.precipitation_probability_max[i] });
+        }
+      }
+
+      if (snowDays.length) {
+        const first = snowDays[0];
+        const cd = first.daysAhead <= 0 ? "Danes!" : first.daysAhead === 1 ? "Jutri!" : `Čez ${first.daysAhead} ${first.daysAhead % 100 === 1 ? "dan" : "dni"}`;
+        const cmTxt = first.cm >= 0.5 ? `~${first.cm.toFixed(1).replace(".", ",")} cm` : "Rahel sneg";
+        const probTxt = first.prob != null ? ` · Verjetnost ${first.prob}%` : "";
+        const extra = snowDays.length > 1 ? ` · Nato ${fmtDateSl(snowDays[1].date)}` : "";
+        return { hasSnow: true, headline: `${cd} — ${fmtDateSl(first.date)}`, detail: `${cmTxt}${probTxt}${extra}` };
+      }
+
+      let coldT = null;
+      let coldD = null;
+      for (let i = todayIdx; i < g.daily.time.length; i++) {
+        const v = g.daily.temperature_2m_min[i];
+        if (v != null && (coldT === null || Number(v) < coldT)) {
+          coldT = Number(v);
+          coldD = g.daily.time[i];
+        }
+      }
+      return {
+        hasSnow: false,
+        headline: "Brez snega v naslednjih 16 dneh",
+        detail: coldT != null ? `Najnižja temp.: ${Math.round(coldT)}°C (${fmtDateSl(coldD)})` : "V 16-dnevni napovedi ni sneženja.",
+      };
+    }
+
+    function dayPrecipLabel(daily, idx) {
+      const snowCm = Number(daily.snowfall_sum[idx] || 0);
+      const rainMm = Number(daily.precipitation_sum[idx] || 0);
+      const prob = daily.precipitation_probability_max[idx];
+      if (snowCm >= 0.1) return `Sneg ${snowCm.toFixed(1).replace(".", ",")} cm`;
+      if (rainMm >= 0.1) return `Dež ${rainMm.toFixed(1).replace(".", ",")} mm`;
+      if (prob != null && prob >= 20) return `Padavine ${prob}%`;
+      return "Brez padavin";
+    }
+
+    function makePill(tag) {
+      const el = document.createElement("span");
+      el.className = `pill pill-${tag.toLowerCase()}`;
+      el.textContent = tag;
+      return el;
+    }
+
+    function parseResort(meta, d) {
+      const depths = d.hourly.snow_depth.slice(0, 24).filter((x) => x != null);
+      const depthCm = depths.length ? Math.round(depths[0] * 100) : 0;
+      const temp = d.current?.temperature_2m != null ? Math.round(Number(d.current.temperature_2m)) : 0;
+      const wCode = d.current?.weather_code;
+      const dDates = d.daily.time;
+      const dSnow = d.daily.snowfall_sum;
+      const dCodes = d.daily.weather_code;
+
+      let firstI = dSnow.findIndex((s) => Number(s || 0) >= 0.2);
+      if (firstI < 0) {
+        firstI = dSnow.findIndex((s, i) => Number(s || 0) >= 0.1 || (dCodes[i] != null && SNOW_CODES.has(Number(dCodes[i]))));
+      }
+
+      let nextSnowLabel = "Brez snega (16 dni)";
+      let hasNextSnow = false;
+      if (firstI >= 0) {
+        let totalCm = Number(dSnow[firstI] || 0);
+        if (totalCm >= 0.2) {
+          for (let j = firstI + 1; j < dSnow.length && Number(dSnow[j] || 0) >= 0.2; j++) {
+            totalCm += Number(dSnow[j] || 0);
+          }
+        }
+        const datePart = firstI === 0 ? "Danes" : firstI === 1 ? "Jutri" : fmtShortDateSl(dDates[firstI]);
+        const amtPart = totalCm >= 1.0 ? `~${Math.round(totalCm)} cm` : "<1 cm";
+        nextSnowLabel = `Sneg: ${datePart} (${amtPart})`;
+        hasNextSnow = true;
+      }
+
+      return { ...meta, depthCm, temp, wCode, nextSnowLabel, hasNextSnow };
+    }
+
+    function buildSkiCard(r, maxDepth) {
+      const card = document.createElement("article");
+      card.className = "card ski-card";
+
+      const top = document.createElement("div");
+      top.className = "ski-top";
+      const nm = document.createElement("span");
+      nm.className = "ski-name";
+      nm.textContent = r.name;
+      const elv = document.createElement("span");
+      elv.className = "ski-elev";
+      elv.textContent = `${r.elev} m`;
+      top.append(nm, elv);
+
+      const mid = document.createElement("div");
+      mid.className = "ski-mid";
+      const dep = document.createElement("span");
+      dep.className = "ski-depth";
+      dep.textContent = `${r.depthCm} cm`;
+
+      const wx = document.createElement("div");
+      wx.className = "ski-wx";
+      const tmp = document.createElement("span");
+      tmp.className = "ski-temp";
+      tmp.style.color = tempColorVar(r.temp);
+      tmp.textContent = `${r.temp}°`;
+      const ic = document.createElement("div");
+      ic.className = "ski-icon";
+      ic.appendChild(createWeatherSvg(r.wCode));
+      wx.append(tmp, ic);
+      mid.append(dep, wx);
+
+      const track = document.createElement("div");
+      track.className = "ski-bar-track";
+      const fill = document.createElement("div");
+      fill.className = "ski-bar-fill";
+      const pct = Math.max(4, Math.min(100, Math.round((r.depthCm / maxDepth) * 100)));
+      fill.style.width = `${pct}%`;
+      track.appendChild(fill);
+
+      const nxt = document.createElement("div");
+      nxt.className = `ski-next${r.hasNextSnow ? "" : " is-none"}`;
+      nxt.textContent = r.nextSnowLabel;
+
+      card.append(top, mid, track, nxt);
+      return card;
+    }
+
+    function renderAll(g, resorts) {
+      const todayIdx = findTodayIndex(g);
+      const hazards = detectHazards(g, todayIdx);
+      const snowInfo = findNextSnow(g, todayIdx);
+      const press = extractPressure6h(g);
+      const sunInfo = extractSunInfo(g, todayIdx);
+      const moonInfo = computeMoonPhase(g);
+
+      const tNow = Math.round(Number(g.current.temperature_2m));
+      const feels = Math.round(Number(g.current.apparent_temperature ?? tNow));
+      const wind = Math.round(Number(g.current.wind_speed_10m ?? 0));
+      const gust = Math.round(Number(g.current.wind_gusts_10m ?? wind));
+      const tmin0 = Math.round(Number(g.daily.temperature_2m_min[todayIdx]));
+      const tmax0 = Math.round(Number(g.daily.temperature_2m_max[todayIdx]));
+
+      document.getElementById("hdrTime").textContent = fmtHeaderSl(g.current.time);
+      document.getElementById("heroIcon").replaceChildren(createWeatherSvg(g.current.weather_code));
+
+      const heroTemp = document.getElementById("heroTemp");
+      heroTemp.textContent = `${tNow}°`;
+      heroTemp.style.color = tempColorVar(tNow);
+
+      document.getElementById("heroCond").textContent = wmoLabel(g.current.weather_code);
+      document.getElementById("heroLine1").textContent = `Občutek: ${feels}°C · Danes: ${tmin0}° / ${tmax0}°`;
+      document.getElementById("heroLine2").textContent = `Veter: ${wind} km/h · Sunki: ${gust} km/h`;
+
+      const hazBox = document.getElementById("heroHazards");
+      hazBox.replaceChildren();
+      if (hazards[0].length) {
+        for (const tag of hazards[0]) hazBox.appendChild(makePill(tag));
+      } else {
+        const ok = document.createElement("span");
+        ok.className = "pill pill-ok";
+        ok.textContent = "Brez opozoril danes";
+        hazBox.appendChild(ok);
+      }
+
+      document.getElementById("pressureNow").textContent = `Tlak: ${Math.round(press.curP)} hPa`;
+      const p6 = document.getElementById("pressure6h");
+      const sign = press.delta >= 0.05 ? "+" : "";
+      p6.textContent = `6h: ${sign}${press.delta.toFixed(1).replace(".", ",")} hPa (${press.trend})`;
+      p6.style.color = press.trend === "raste" ? "var(--trend-up)" : press.trend === "pada" ? "var(--trend-down)" : "var(--muted)";
+      renderSparkline(document.getElementById("sparkline"), press.series);
+
+      // Sun & Moon bar
+      document.getElementById("sunriseIcon").replaceChildren(createSunHorizonSvg(true));
+      document.getElementById("sunsetIcon").replaceChildren(createSunHorizonSvg(false));
+      document.getElementById("sunriseTime").textContent = sunInfo.sunrise;
+      document.getElementById("sunsetTime").textContent = sunInfo.sunset;
+      document.getElementById("daylightLen").textContent = `· Dan ${sunInfo.duration}`;
+      const dEl = document.getElementById("daylightDelta");
+      dEl.textContent = ` (${sunInfo.deltaStr})`;
+      dEl.style.color = sunInfo.deltaSec > 0 ? "var(--trend-up)" : sunInfo.deltaSec < 0 ? "var(--trend-down)" : "var(--muted)";
+
+      document.getElementById("moonIcon").replaceChildren(createMoonSvg(moonInfo.phase));
+      document.getElementById("moonLabel").textContent = moonInfo.shortLabel;
+
+      // Next 3 days
+      const daysGrid = document.getElementById("daysGrid");
+      daysGrid.replaceChildren();
+      for (let off = 0; off < 3; off++) {
+        const idx = todayIdx + 1 + off;
+        const card = document.createElement("article");
+        card.className = "card day-card";
+
+        const head = document.createElement("div");
+        head.className = "day-head";
+        head.textContent = fmtDateSl(g.daily.time[idx]);
+
+        const icon = document.createElement("div");
+        icon.className = "day-icon";
+        icon.appendChild(createWeatherSvg(g.daily.weather_code[idx]));
+
+        const tmax = Math.round(Number(g.daily.temperature_2m_max[idx]));
+        const tmin = Math.round(Number(g.daily.temperature_2m_min[idx]));
+        const temps = document.createElement("div");
+        temps.className = "day-temps";
+        const s1 = document.createElement("span");
+        s1.style.color = tempColorVar(tmin);
+        s1.textContent = `${tmin}°`;
+        const sep = document.createElement("span");
+        sep.className = "day-sep";
+        sep.textContent = " / ";
+        const s2 = document.createElement("span");
+        s2.style.color = tempColorVar(tmax);
+        s2.textContent = `${tmax}°`;
+        temps.append(s1, sep, s2);
+
+        const cond = document.createElement("div");
+        cond.className = "day-cond";
+        cond.textContent = wmoLabel(g.daily.weather_code[idx]);
+
+        card.append(head, icon, temps, cond);
+
+        const dTags = hazards[off + 1];
+        if (dTags.length) {
+          const tWrap = document.createElement("div");
+          tWrap.className = "day-tags";
+          for (const t of dTags.slice(0, 2)) tWrap.appendChild(makePill(t));
+          card.appendChild(tWrap);
+        } else {
+          const pr = document.createElement("div");
+          pr.className = "day-precip";
+          pr.textContent = dayPrecipLabel(g.daily, idx);
+          card.appendChild(pr);
+        }
+        daysGrid.appendChild(card);
+      }
+
+      // Snow banner
+      const banner = document.getElementById("snowBanner");
+      banner.classList.toggle("is-active", snowInfo.hasSnow);
+      const flakeWrap = document.getElementById("snowFlakeIcon");
+      const flakeSvg = svgEl("svg", { viewBox: "0 0 64 64", "aria-hidden": "true" });
+      addSnowflake(flakeSvg, 32, 32, 24, snowInfo.hasSnow ? "#ffffff" : "var(--glacier)", 4);
+      flakeWrap.replaceChildren(flakeSvg);
+      document.getElementById("snowHeadline").textContent = snowInfo.headline;
+      document.getElementById("snowDetail").textContent = snowInfo.detail;
+
+      // Ski resorts
+      const maxD = Math.max(60, ...resorts.map((r) => r.depthCm));
+      document.getElementById("skiRow1").replaceChildren(...resorts.slice(0, 3).map((r) => buildSkiCard(r, maxD)));
+      document.getElementById("skiRow2").replaceChildren(...resorts.slice(3, 5).map((r) => buildSkiCard(r, maxD)));
+
+      // Footer refresh times in Europe/Ljubljana
       const now = new Date();
-      status.textContent = "Naloženo ob " + now.toLocaleTimeString("sl-SI", { hour: "2-digit", minute: "2-digit" });
-    });
+      const next = new Date(now.getTime() + AUTO_REFRESH_MS);
+      const fmtHm = (dt) => dt.toLocaleTimeString("sl-SI", { timeZone: "Europe/Ljubljana", hour: "2-digit", minute: "2-digit" });
+      document.getElementById("footerRefresh").textContent = `Osveženo: ${fmtHm(now)} · Naslednje: ${fmtHm(next)}`;
+    }
 
-    dash.addEventListener("error", () => {
-      btn.disabled = false;
-      btn.textContent = "Osveži";
-      status.textContent = "Napaka pri nalaganju slike";
-    });
+    async function fetchJsonSafe(url) {
+      try {
+        const r = await fetch(url, { cache: "no-store" });
+        if (!r.ok) return null;
+        return await r.json();
+      } catch {
+        return null;
+      }
+    }
 
-    btn.addEventListener("click", reloadBoard);
-    reloadBoard();
+    async function loadWeather() {
+      const btn = document.getElementById("refreshBtn");
+      const errBox = document.getElementById("errorBox");
+      btn.disabled = true;
+      btn.textContent = "Nalagam ...";
+      errBox.hidden = true;
+
+      try {
+        const resortUrls = RESORTS.map((r) =>
+          `https://api.open-meteo.com/v1/forecast?latitude=${r.lat}&longitude=${r.lon}` +
+          `&elevation=${r.elev}&current=temperature_2m,weather_code` +
+          `&hourly=snow_depth&daily=snowfall_sum,weather_code&forecast_days=16&timezone=Europe%2FLjubljana`
+        );
+
+        const [d2, eu, bm, ...resortData] = await Promise.all([
+          fetchJsonSafe(`${GAMELJNE_URL}&models=icon_d2`),
+          fetchJsonSafe(`${GAMELJNE_URL}&models=icon_eu`),
+          fetchJsonSafe(GAMELJNE_URL),
+          ...resortUrls.map((u) =>
+            fetch(u, { cache: "no-store" }).then((r) => {
+              if (!r.ok) throw new Error(`HTTP ${r.status}`);
+              return r.json();
+            })
+          ),
+        ]);
+
+        const gameljne = mergeLocalModels(d2, eu, bm);
+        const resorts = RESORTS.map((meta, i) => parseResort(meta, resortData[i]));
+        renderAll(gameljne, resorts);
+        lastLoadedAt = Date.now();
+      } catch (err) {
+        errBox.textContent = `Napaka pri pridobivanju podatkov (${err.message}). Poskusi znova.`;
+        errBox.hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Osveži";
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadWeather);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && Date.now() - lastLoadedAt > 5 * 60 * 1000) {
+        loadWeather();
+      }
+    });
+    setInterval(loadWeather, AUTO_REFRESH_MS);
+    loadWeather();
   </script>
 </body>
 </html>

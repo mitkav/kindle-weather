@@ -578,7 +578,8 @@ def render_color_dashboard(
     # --- 5. FOOTER (y: 1550..1596) ---
     updated_hm, next_hm = gw.compute_refresh_times(gameljne)
     draw.line((24, 1550, WIDTH - 24, 1550), fill=CARD_BORDER, width=2)
-    draw.text((24, 1560), "Open-Meteo · ICON-D2 / ECMWF / GFS", font=fonts["r24"], fill=INK_MUTED)
+    model_label = gameljne.get("_model_label", "ICON-D2 / ICON-EU")
+    draw.text((24, 1560), f"Open-Meteo · {model_label}", font=fonts["r24"], fill=INK_MUTED)
     rf = f"Osveženo: {updated_hm} · Naslednje: {next_hm}"
     draw.text(
         (WIDTH - 24 - draw.textlength(rf, font=fonts["r24"]), 1560),

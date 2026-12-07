@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import math
 import time
@@ -94,6 +95,62 @@ def fetch_json(url: str, retries: int = 3, timeout: int = 15) -> dict[str, Any]:
     raise RuntimeError(f"Failed to fetch {url}: {last_err}")
 
 
+def fetch_gameljne() -> dict[str, Any]:
+    """Fetch local Zgornje Gameljne forecast prioritizing DWD ICON-D2 -> ICON-EU, with best_match backfill beyond day 5."""
+    def _try_fetch(name: str, url: str) -> dict[str, Any] | None:
+        try:
+            return fetch_json(url)
+        except RuntimeError as exc:
+            print(f"WARN: failed to fetch {name}: {exc}")
+            return None
+
+    d2 = _try_fetch("icon_d2", f"{GAMELJNE_URL}&models=icon_d2")
+    eu = _try_fetch("icon_eu", f"{GAMELJNE_URL}&models=icon_eu")
+    bm = _try_fetch("best_match", GAMELJNE_URL)
+
+    base = bm or eu or d2
+    if base is None:
+        raise RuntimeError("Failed to fetch local weather from icon_d2, icon_eu, and best_match")
+
+    merged = copy.deepcopy(base)
+    sources_low_to_high = [src for src in (bm, eu, d2) if src is not None]
+
+    merged_current: dict[str, Any] = {}
+    for src in sources_low_to_high:
+        for k, v in src.get("current", {}).items():
+            if v is not None:
+                merged_current[k] = v
+    merged["current"] = merged_current
+
+    for section in ("daily", "hourly"):
+        base_sec = merged.get(section, {})
+        times = list(base_sec.get("time", []))
+        keys = [k for k in base_sec.keys() if k != "time"]
+        for k in keys:
+            val_by_time: dict[str, Any] = {}
+            for src in sources_low_to_high:
+                sec = src.get(section, {})
+                for t, v in zip(sec.get("time", []), sec.get(k, [])):
+                    if v is not None:
+                        val_by_time[t] = v
+            base_sec[k] = [val_by_time.get(t) for t in times]
+
+    has_d2 = d2 is not None and d2.get("current", {}).get("temperature_2m") is not None
+    has_eu = eu is not None and eu.get("current", {}).get("temperature_2m") is not None
+    if has_d2 and has_eu:
+        model_label = "ICON-D2 / ICON-EU"
+    elif has_d2:
+        model_label = "ICON-D2"
+    elif has_eu:
+        model_label = "ICON-EU"
+    else:
+        model_label = "ECMWF / GFS"
+
+    merged["_model_label"] = model_label
+    print(f"Local weather model: {model_label}")
+    return merged
+
+
 def load_fonts() -> dict[str, ImageFont.FreeTypeFont]:
     """Load bundled DejaVu fonts with OS fallbacks."""
     base = Path(__file__).resolve().parent
@@ -148,13 +205,11 @@ def fmt_date_sl(date_str: str) -> str:
 
 
 def compute_refresh_times(gameljne: dict[str, Any]) -> tuple[str, str]:
-    """Return (current_HH:MM, next_refresh_HH:MM) in local Europe/Ljubljana time (:17/:47 cron)."""
+    """Return (current_HH:MM, next_refresh_HH:MM) in local Europe/Ljubljana time (hourly at :17)."""
     utc_offset = int(gameljne.get("utc_offset_seconds", 3600))
     now_local = datetime.now(timezone.utc) + timedelta(seconds=utc_offset)
     if now_local.minute < 17:
         next_dt = now_local.replace(minute=17, second=0, microsecond=0)
-    elif now_local.minute < 47:
-        next_dt = now_local.replace(minute=47, second=0, microsecond=0)
     else:
         next_dt = (now_local + timedelta(hours=1)).replace(minute=17, second=0, microsecond=0)
     return f"{now_local:%H:%M}", f"{next_dt:%H:%M}"
@@ -838,7 +893,8 @@ def render_dashboard(
     # --- 5. FOOTER (y: 775..798) ---
     updated_hm, next_hm = compute_refresh_times(gameljne)
     draw.line((12, 775, WIDTH - 12, 775), fill=GRAY_LIGHT, width=1)
-    draw.text((12, 780), "Open-Meteo · ICON-D2 / ECMWF / GFS", font=fonts["r12"], fill=GRAY_DARK)
+    model_label = gameljne.get("_model_label", "ICON-D2 / ICON-EU")
+    draw.text((12, 780), f"Open-Meteo · {model_label}", font=fonts["r12"], fill=GRAY_DARK)
     rf = f"Osveženo: {updated_hm} · Naslednje: {next_hm}"
     draw.text(
         (WIDTH - 12 - draw.textlength(rf, font=fonts["r12"]), 780),
@@ -856,7 +912,7 @@ def main() -> None:
     from generate_color import WIDTH as COLOR_W
     from generate_color import render_color_dashboard
 
-    gameljne = fetch_json(GAMELJNE_URL)
+    gameljne = fetch_gameljne()
     resorts = fetch_resorts()
     out_dir = Path(__file__).resolve().parent / "output"
     out_path = out_dir / "weather.png"

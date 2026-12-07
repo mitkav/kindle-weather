@@ -2,32 +2,68 @@ name: Update Weather Dashboard
 
 on:
   schedule:
-    - cron: "17,47 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: update-weather
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+
+      - name: Check if recently updated
+        id: check_freshness
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            LAST_TS=$(git log -1 --format=%ct -- output/weather.png 2>/dev/null || echo 0)
+            AGE=$(( $(date +%s) - ${LAST_TS:-0} ))
+            if [ "$AGE" -lt 2400 ]; then
+              echo "Skipping scheduled run: weather.png updated ${AGE}s ago (< 2400s)"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
 
       - name: Set up Python
+        if: steps.check_freshness.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install dependencies
+        if: steps.check_freshness.outputs.skip != 'true'
         run: pip install -r requirements.txt
 
       - name: Generate weather image
+        if: steps.check_freshness.outputs.skip != 'true'
         run: python generate_weather.py
 
       - name: Commit and push updated image
+        if: steps.check_freshness.outputs.skip != 'true'
         run: |
+          if git diff --quiet output/weather.png output/weather-color.png && [ -z "$(git status --porcelain output/weather.png output/weather-color.png)" ]; then
+            echo "No changes to weather images"
+            exit 0
+          fi
+          cp output/weather.png /tmp/weather.png
+          cp output/weather-color.png /tmp/weather-color.png
+          git fetch origin main
+          git checkout -- output/weather.png output/weather-color.png
+          git reset --hard origin/main
+          cp /tmp/weather.png output/weather.png
+          cp /tmp/weather-color.png output/weather-color.png
           if git diff --quiet output/weather.png output/weather-color.png && [ -z "$(git status --porcelain output/weather.png output/weather-color.png)" ]; then
             echo "No changes to weather images"
             exit 0
@@ -36,4 +72,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add output/weather.png output/weather-color.png
           git commit -m "Update weather dashboard"
-          git push
+          git push origin HEAD:main

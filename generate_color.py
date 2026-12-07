@@ -55,6 +55,8 @@ HAZARD_STYLES = {
 }
 
 WHITE = (255, 255, 255)
+MOON_LIT = (254, 240, 138)     # #FEF08A
+MOON_DARK = (30, 41, 59)       # #1E293B
 
 
 def temp_color(t: float) -> tuple[int, int, int]:
@@ -277,6 +279,48 @@ def draw_weather_icon_color(
         draw_cloud_color(draw, cx, cy, s, stroke)
 
 
+def draw_sun_horizon_color(
+    draw: ImageDraw.ImageDraw,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    rising: bool = True,
+) -> None:
+    """Draw golden sunrise/sunset horizon icon inside box (x, y, x+w, y+h)."""
+    stroke = max(2, round(w / 10))
+    cx = x + w / 2
+    hy = y + h * 0.88
+    r = w * 0.27
+
+    ay = y + h * 0.08
+    ah = h * 0.20
+    aw = w * 0.16
+    chev_col = SUN_STROKE if rising else TREND_DOWN
+    if rising:
+        chev = [(cx - aw, ay + ah), (cx, ay), (cx + aw, ay + ah)]
+    else:
+        chev = [(cx - aw, ay), (cx, ay + ah), (cx + aw, ay)]
+    draw.line(chev, fill=chev_col, width=stroke)
+
+    r_in, r_out = r * 1.25, r * 1.65
+    for deg in (200, 232, 308, 340):
+        ang = math.radians(deg)
+        draw.line(
+            (
+                cx + r_in * math.cos(ang),
+                hy + r_in * math.sin(ang),
+                cx + r_out * math.cos(ang),
+                hy + r_out * math.sin(ang),
+            ),
+            fill=SUN_STROKE,
+            width=max(2, stroke - 1),
+        )
+
+    draw.pieslice((cx - r, hy - r, cx + r, hy + r), 180, 360, fill=SUN_FILL, outline=SUN_STROKE, width=stroke)
+    draw.line((x + 2, hy, x + w - 2, hy), fill=SUN_STROKE, width=stroke)
+
+
 def draw_pressure_sparkline_color(
     draw: ImageDraw.ImageDraw,
     x: float,
@@ -342,10 +386,12 @@ def render_color_dashboard(
     hazards = gw.detect_hazards(gameljne, today_idx)
     snow_info = gw.find_next_snow(gameljne, today_idx)
     cur_p, delta_p, p_series, p_trend = gw.extract_pressure_6h(gameljne)
+    sun_info = gw.extract_sun_info(gameljne, today_idx)
+    moon_info = gw.compute_moon_phase(gameljne)
     hdr_t, ftr_t = gw.fmt_datetime_sl(curr["time"])
 
-    # --- 1. TOP LOCAL WEATHER HERO CARD (y: 16..420) ---
-    draw.rounded_rectangle((24, 16, WIDTH - 24, 420), radius=18, fill=CARD_BG, outline=CARD_BORDER, width=2)
+    # --- 1. TOP LOCAL WEATHER HERO CARD (y: 16..416) ---
+    draw.rounded_rectangle((24, 16, WIDTH - 24, 416), radius=18, fill=CARD_BG, outline=CARD_BORDER, width=2)
 
     draw.text((48, 30), "ZGORNJE GAMELJNE", font=fonts["b44"], fill=INK_NAVY)
     draw.text(
@@ -392,7 +438,7 @@ def render_color_dashboard(
         fill=INK_DARK,
     )
 
-    # Bottom-right pressure + shaded sparkline (y: 298..400)
+    # Bottom-right pressure + shaded sparkline (y: 298..398)
     draw.text((ix, 302), f"Tlak: {round(cur_p)} hPa", font=fonts["b38"], fill=INK_DARK)
     sign = "+" if delta_p >= 0.05 else ""
     delta_str = f"{sign}{delta_p:.1f}".replace(".", ",")
@@ -430,8 +476,48 @@ def render_color_dashboard(
             radius=14,
         )
 
-    # --- 2. NEXT 3 DAYS CARDS (y: 436..776) ---
-    cy, ch, cw, gap = 436, 340, 372, 18
+    # --- 1b. SUN & MOON CARD (y: 428..504) ---
+    ay, ah_bar = 428, 76
+    ay_mid = ay + ah_bar / 2
+    draw.rounded_rectangle((24, ay, WIDTH - 24, ay + ah_bar), radius=14, fill=CARD_BG, outline=CARD_BORDER, width=2)
+
+    def _vcenter_y(txt: str, font: ImageFont.FreeTypeFont, cy_pos: float) -> float:
+        bbox = draw.textbbox((0, 0), txt, font=font)
+        return cy_pos - (bbox[3] - bbox[1]) / 2 - bbox[1]
+
+    sx = 44.0
+    draw_sun_horizon_color(draw, sx, ay_mid - 16, 40, 32, rising=True)
+    sx += 48
+    draw.text((sx, _vcenter_y(sun_info["sunrise"], fonts["b28"], ay_mid)), sun_info["sunrise"], font=fonts["b28"], fill=INK_DARK)
+    sx += draw.textlength(sun_info["sunrise"], font=fonts["b28"]) + 20
+
+    draw_sun_horizon_color(draw, sx, ay_mid - 16, 40, 32, rising=False)
+    sx += 48
+    draw.text((sx, _vcenter_y(sun_info["sunset"], fonts["b28"], ay_mid)), sun_info["sunset"], font=fonts["b28"], fill=INK_DARK)
+    sx += draw.textlength(sun_info["sunset"], font=fonts["b28"])
+
+    day_lbl = f" · Dan {sun_info['duration']} "
+    delta_lbl = f"({sun_info['delta_str']})"
+    max_left_x = 728.0
+    if sx + draw.textlength(day_lbl, font=fonts["r26"]) + draw.textlength(delta_lbl, font=fonts["b26"]) > max_left_x:
+        day_lbl = f" · {sun_info['duration']} "
+    draw.text((sx, _vcenter_y(day_lbl, fonts["r26"], ay_mid)), day_lbl, font=fonts["r26"], fill=INK_MUTED)
+    sx += draw.textlength(day_lbl, font=fonts["r26"])
+    delta_col = TREND_UP if sun_info["delta_sec"] > 0 else (TREND_DOWN if sun_info["delta_sec"] < 0 else TREND_FLAT)
+    draw.text(
+        (sx, _vcenter_y(delta_lbl, fonts["b26"], ay_mid)),
+        fit_text(draw, delta_lbl, fonts["b26"], max(40.0, max_left_x - sx)),
+        font=fonts["b26"],
+        fill=delta_col,
+    )
+
+    draw.line((740, ay + 12, 740, ay + ah_bar - 12), fill=CARD_BORDER, width=2)
+    gw.draw_moon_icon(img, 784, ay_mid, 23, moon_info["phase"], lit_fill=MOON_LIT, dark_fill=MOON_DARK, outline=CLOUD_OUTLINE)
+    moon_txt = fit_text(draw, moon_info["short_label"], fonts["b26"], 336)
+    draw.text((820, _vcenter_y(moon_txt, fonts["b26"], ay_mid)), moon_txt, font=fonts["b26"], fill=INK_NAVY)
+
+    # --- 2. NEXT 3 DAYS CARDS (y: 518..854) ---
+    cy, ch, cw, gap = 518, 336, 372, 18
     for offset in range(3):
         idx = today_idx + 1 + offset
         cx = 24 + offset * (cw + gap)
@@ -482,38 +568,34 @@ def render_color_dashboard(
             px = cx + (cw - tot) / 2
             for t in tags_show:
                 bg_c, fg_c = HAZARD_STYLES.get(t, (INK_DARK, WHITE))
-                pw = draw_pill(draw, px, cy + 276, t, tag_font, fill=bg_c, text_fill=fg_c, pad_x=pad_x, h=46, radius=12)
+                pw = draw_pill(draw, px, cy + 274, t, tag_font, fill=bg_c, text_fill=fg_c, pad_x=pad_x, h=46, radius=12)
                 px += pw + gap_t
         else:
-            draw_centered(draw, cx + cw / 2, cy + 284, gw.day_precip_label(daily, idx), fonts["r28"], ACCENT_BLUE)
+            draw_centered(draw, cx + cw / 2, cy + 282, gw.day_precip_label(daily, idx), fonts["r28"], ACCENT_BLUE)
 
-    # --- 3. SNOW FORECAST BANNER (y: 792..944) ---
-    sy, sh = 792, 152
+    # --- 3. SNOW FORECAST BANNER (y: 868..992) ---
+    sy, sh = 868, 124
     if snow_info["has_snow"]:
         banner_bg, banner_border, flake_c, head_c, det_c = GLACIER_DARK, GLACIER_DEEP, WHITE, WHITE, GLACIER_BG
     else:
         banner_bg, banner_border, flake_c, head_c, det_c = GLACIER_BG, GLACIER, GLACIER, GLACIER_DEEP, INK_NAVY
 
     draw.rounded_rectangle((24, sy, WIDTH - 24, sy + sh), radius=16, fill=banner_bg, outline=banner_border, width=4)
-    draw_snowflake_color(draw, 92, sy + sh / 2, 44, color=flake_c, stroke=6)
+    draw_snowflake_color(draw, 88, sy + sh / 2, 38, color=flake_c, stroke=6)
     draw.text(
-        (160, sy + 20),
-        fit_text(draw, snow_info["headline"], fonts["b48"], WIDTH - 190),
+        (152, sy + 12),
+        fit_text(draw, snow_info["headline"], fonts["b48"], WIDTH - 182),
         font=fonts["b48"],
         fill=head_c,
     )
     draw.text(
-        (160, sy + 88),
-        fit_text(draw, snow_info["detail"], fonts["b34"], WIDTH - 190),
+        (152, sy + 70),
+        fit_text(draw, snow_info["detail"], fonts["b34"], WIDTH - 182),
         font=fonts["b34"],
         fill=det_c,
     )
 
-    # --- 4. SKI SLOPES 3 + 2 CARDS (y: 960..1542) ---
-    ky = 960
-    draw.text((24, ky), "SMUČIŠČA · VIŠINA SNEGA", font=fonts["b36"], fill=INK_NAVY)
-    draw.line((24, ky + 48, WIDTH - 24, ky + 48), fill=GLACIER, width=4)
-
+    # --- 4. SKI SLOPES 3 + 2 CARDS (y: 1010..1526) ---
     max_d = max([60] + [r["depth_cm"] for r in resorts])
 
     def draw_resort_card_color(x: float, y: float, w: float, h: float, r: dict[str, Any], is_wide: bool) -> None:
@@ -565,7 +647,7 @@ def render_color_dashboard(
             fill=snow_fill,
         )
 
-    r1_y, r_h = ky + 62, 250
+    r1_y, r_h = 1010, 250
     w3, g3 = 372, 18
     for i in range(3):
         draw_resort_card_color(24 + i * (w3 + g3), r1_y, w3, r_h, resorts[i], is_wide=False)
@@ -578,7 +660,8 @@ def render_color_dashboard(
     # --- 5. FOOTER (y: 1550..1596) ---
     updated_hm, next_hm = gw.compute_refresh_times(gameljne)
     draw.line((24, 1550, WIDTH - 24, 1550), fill=CARD_BORDER, width=2)
-    draw.text((24, 1560), "Open-Meteo · ICON-D2 / ECMWF / GFS", font=fonts["r24"], fill=INK_MUTED)
+    model_label = gameljne.get("_model_label", "ICON-D2 / ICON-EU")
+    draw.text((24, 1560), f"Open-Meteo · {model_label}", font=fonts["r24"], fill=INK_MUTED)
     rf = f"Osveženo: {updated_hm} · Naslednje: {next_hm}"
     draw.text(
         (WIDTH - 24 - draw.textlength(rf, font=fonts["r24"]), 1560),

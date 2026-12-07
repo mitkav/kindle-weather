@@ -28,7 +28,7 @@ GAMELJNE_URL = (
     "https://api.open-meteo.com/v1/forecast"
     "?latitude=46.1225&longitude=14.4875"
     "&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,weather_code,wind_speed_10m,wind_gusts_10m,snowfall"
-    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max"
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset,daylight_duration"
     "&hourly=snowfall,weather_code,temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,pressure_msl"
     "&past_days=1&forecast_days=16&timezone=Europe%2FLjubljana"
 )
@@ -414,6 +414,227 @@ def draw_weather_icon(
         draw_cloud(draw, cx, cy, s, stroke, fg=fg, bg=bg)
 
 
+def draw_sun_horizon(
+    draw: ImageDraw.ImageDraw,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    rising: bool = True,
+    fg: int | tuple[int, int, int] = BLACK,
+    bg: int | tuple[int, int, int] = WHITE,
+    stroke_col: int | tuple[int, int, int] | None = None,
+) -> None:
+    """Draw crisp sunrise/sunset horizon icon inside box (x, y, x+w, y+h)."""
+    sc = fg if stroke_col is None else stroke_col
+    stroke = max(1, round(w / 10))
+    cx = x + w / 2
+    hy = y + h * 0.88
+    r = w * 0.27
+
+    # Top chevron (^ for sunrise, v for sunset)
+    ay = y + h * 0.08
+    ah = h * 0.20
+    aw = w * 0.16
+    if rising:
+        chev = [(cx - aw, ay + ah), (cx, ay), (cx + aw, ay + ah)]
+    else:
+        chev = [(cx - aw, ay), (cx, ay + ah), (cx + aw, ay)]
+    draw.line(chev, fill=sc, width=stroke)
+
+    # Diagonal sun rays framing the chevron
+    r_in, r_out = r * 1.25, r * 1.65
+    for deg in (200, 232, 308, 340):
+        ang = math.radians(deg)
+        draw.line(
+            (
+                cx + r_in * math.cos(ang),
+                hy + r_in * math.sin(ang),
+                cx + r_out * math.cos(ang),
+                hy + r_out * math.sin(ang),
+            ),
+            fill=sc,
+            width=max(1, stroke - (1 if stroke >= 3 else 0)),
+        )
+
+    # Half-sun dome + horizon baseline
+    draw.pieslice((cx - r, hy - r, cx + r, hy + r), 180, 360, fill=bg, outline=sc, width=stroke)
+    draw.line((x + 1, hy, x + w - 1, hy), fill=sc, width=stroke)
+
+
+def draw_moon_icon(
+    img: Image.Image,
+    cx: float,
+    cy: float,
+    r: float,
+    phase: float,
+    lit_fill: int | tuple[int, int, int] = WHITE,
+    dark_fill: int | tuple[int, int, int] = BLACK,
+    outline: int | tuple[int, int, int] = BLACK,
+) -> None:
+    """Draw anti-aliased Northern Hemisphere moon phase disc onto L or RGB image."""
+    def _rgba(col: int | tuple[int, ...]) -> tuple[int, int, int, int]:
+        if isinstance(col, tuple):
+            return (int(col[0]), int(col[1]), int(col[2]), 255)
+        v = int(col)
+        return (v, v, v, 255)
+
+    scale = 4
+    pad = 2
+    tile_d = int(math.ceil((r + pad) * 2))
+    hi_d = tile_d * scale
+    c = hi_d / 2.0
+    hr = r * scale
+
+    tile = Image.new("RGBA", (hi_d, hi_d), (0, 0, 0, 0))
+    td = ImageDraw.Draw(tile)
+    lit_rgba = _rgba(lit_fill)
+    dark_rgba = _rgba(dark_fill)
+    out_rgba = _rgba(outline)
+
+    td.ellipse((c - hr, c - hr, c + hr, c + hr), fill=dark_rgba)
+
+    p = phase % 1.0
+    is_new = p < 0.03 or p >= 0.97
+    if not is_new:
+        cos_a = math.cos(2.0 * math.pi * p)
+        # Keep thin crescents (e.g. 2%-6%) visibly distinguishable from New Moon inside the border
+        if cos_a > 0.76:
+            cos_a = 0.76
+        y_min = max(0, int(math.floor(c - hr)))
+        y_max = min(hi_d - 1, int(math.ceil(c + hr)))
+        for yy in range(y_min, y_max + 1):
+            dy = yy + 0.5 - c
+            if abs(dy) >= hr:
+                continue
+            half_w = math.sqrt(hr * hr - dy * dy)
+            if p < 0.5:
+                x0 = c + half_w * cos_a
+                x1 = c + half_w
+            else:
+                x0 = c - half_w
+                x1 = c - half_w * cos_a
+            if x1 - x0 >= 0.5:
+                td.line((x0, yy, x1, yy), fill=lit_rgba, width=1)
+
+    td.ellipse((c - hr, c - hr, c + hr, c + hr), outline=out_rgba, width=max(3, round(1.1 * scale)))
+    small = tile.resize((tile_d, tile_d), Image.Resampling.LANCZOS)
+
+    paste_x = round(cx - tile_d / 2.0)
+    paste_y = round(cy - tile_d / 2.0)
+    paste_src = small.convert("L") if img.mode == "L" else small.convert("RGB")
+    img.paste(paste_src, (paste_x, paste_y), small.getchannel("A"))
+
+
+def extract_sun_info(gameljne: dict[str, Any], today_idx: int) -> dict[str, Any]:
+    """Return sunrise, sunset, daylight duration, and change vs previous day."""
+    daily = gameljne.get("daily", {})
+    sunrises = daily.get("sunrise", [])
+    sunsets = daily.get("sunset", [])
+    durations = daily.get("daylight_duration", [])
+
+    def _hhmm(arr: list[Any], idx: int) -> str:
+        if 0 <= idx < len(arr) and arr[idx]:
+            s = str(arr[idx])
+            return s[11:16] if len(s) >= 16 else s[:5]
+        return "--"
+
+    sunrise = _hhmm(sunrises, today_idx)
+    sunset = _hhmm(sunsets, today_idx)
+
+    dur_today = durations[today_idx] if 0 <= today_idx < len(durations) else None
+    if dur_today is not None:
+        tot_min = round(float(dur_today) / 60.0)
+        duration = f"{tot_min // 60}h {tot_min % 60:02d}m"
+    else:
+        duration = "--"
+
+    delta_sec = 0
+    if dur_today is not None:
+        if today_idx > 0 and durations[today_idx - 1] is not None:
+            delta_sec = round(float(dur_today) - float(durations[today_idx - 1]))
+        elif today_idx + 1 < len(durations) and durations[today_idx + 1] is not None:
+            delta_sec = round(float(durations[today_idx + 1]) - float(dur_today))
+
+    if delta_sec == 0:
+        delta_str = "0s"
+    elif abs(delta_sec) < 60:
+        delta_str = f"{delta_sec:+d}s"
+    else:
+        sign = "+" if delta_sec > 0 else "-"
+        mins, secs = divmod(abs(delta_sec), 60)
+        delta_str = f"{sign}{mins}m {secs:02d}s"
+
+    return {
+        "sunrise": sunrise,
+        "sunset": sunset,
+        "duration": duration,
+        "delta_sec": delta_sec,
+        "delta_str": delta_str,
+    }
+
+
+def compute_moon_phase(gameljne: dict[str, Any]) -> dict[str, Any]:
+    """Compute moon phase & illumination via Jean Meeus Ch. 48 formula."""
+    curr_time = gameljne.get("current", {}).get("time")
+    utc_offset = int(gameljne.get("utc_offset_seconds", 3600))
+    if curr_time:
+        dt_local = datetime.strptime(str(curr_time)[:16], "%Y-%m-%dT%H:%M")
+        dt_utc = (dt_local - timedelta(seconds=utc_offset)).replace(tzinfo=timezone.utc)
+    else:
+        dt_utc = datetime.now(timezone.utc)
+
+    y, m = dt_utc.year, dt_utc.month
+    d = dt_utc.day + (dt_utc.hour + dt_utc.minute / 60.0 + dt_utc.second / 3600.0) / 24.0
+    if m <= 2:
+        y -= 1
+        m += 12
+    a = y // 100
+    b = 2 - a + a // 4
+    jd = int(365.25 * (y + 4716)) + int(30.6001 * (m + 1)) + d + b - 1524.5
+    t = (jd - 2451545.0) / 36525.0
+    d_deg = (297.8501921 + 445267.1114034 * t - 0.0018819 * t**2 + t**3 / 545868.0 - t**4 / 113065000.0) % 360.0
+    m_rad = math.radians((357.5291092 + 35999.0502909 * t - 0.0001536 * t**2) % 360.0)
+    mp_rad = math.radians((134.9633964 + 477198.8675055 * t + 0.0087414 * t**2) % 360.0)
+    d_rad = math.radians(d_deg)
+    corr = (
+        6.289 * math.sin(mp_rad)
+        - 2.100 * math.sin(m_rad)
+        + 1.274 * math.sin(2 * d_rad - mp_rad)
+        + 0.658 * math.sin(2 * d_rad)
+        + 0.214 * math.sin(2 * mp_rad)
+        + 0.110 * math.sin(d_rad)
+    )
+    i_deg = 180.0 - d_deg - corr
+    illum = max(0.0, min(1.0, (1.0 + math.cos(math.radians(i_deg))) / 2.0))
+    phase = ((d_deg + corr) % 360.0) / 360.0
+
+    if phase < 0.03 or phase >= 0.97:
+        label = "Mlaj"
+    elif phase < 0.22:
+        label = "Rastoči srp"
+    elif phase < 0.28:
+        label = "Prvi krajec"
+    elif phase < 0.47:
+        label = "Rastoča luna"
+    elif phase < 0.53:
+        label = "Polna luna"
+    elif phase < 0.72:
+        label = "Padajoča luna"
+    elif phase < 0.78:
+        label = "Zadnji krajec"
+    else:
+        label = "Padajoči srp"
+
+    illum_pct = round(illum * 100)
+    return {
+        "phase": phase,
+        "illum_pct": illum_pct,
+        "label": label,
+        "short_label": f"{label} {illum_pct}%",
+    }
+
+
 def find_today_index(gameljne: dict[str, Any]) -> int:
     """Locate today's index in daily['time'] (important because past_days=1 shifts index 0 to yesterday)."""
     today_date = gameljne["current"]["time"][:10]
@@ -693,9 +914,11 @@ def render_dashboard(
     hazards = detect_hazards(gameljne, today_idx)
     snow_info = find_next_snow(gameljne, today_idx)
     cur_p, delta_p, p_series, p_trend = extract_pressure_6h(gameljne)
+    sun_info = extract_sun_info(gameljne, today_idx)
+    moon_info = compute_moon_phase(gameljne)
     hdr_t, ftr_t = fmt_datetime_sl(curr["time"])
 
-    # --- 1. TOP LOCAL WEATHER HERO (WHITE BACKGROUND) (y: 4..210) ---
+    # --- 1. TOP LOCAL WEATHER HERO (WHITE BACKGROUND) (y: 4..206) ---
     draw.text((12, 6), "ZGORNJE GAMELJNE", font=fonts["b22"], fill=BLACK)
     draw.text(
         (WIDTH - 12 - draw.textlength(hdr_t, font=fonts["r16"]), 10),
@@ -783,8 +1006,47 @@ def render_dashboard(
             h=32,
         )
 
-    # --- 2. NEXT 3 DAYS CARDS (y: 216..386) ---
-    cy, ch, cw, gap = 216, 170, 186, 9
+    # --- 1b. SUN & MOON STRIP (y: 212..250) ---
+    ay, ah_bar = 212, 38
+    ay_mid = ay + ah_bar / 2
+    draw.rectangle((12, ay, WIDTH - 12, ay + ah_bar), fill=WHITE, outline=BLACK, width=1)
+
+    def _vcenter_y(txt: str, font: ImageFont.FreeTypeFont, cy_pos: float) -> float:
+        bbox = draw.textbbox((0, 0), txt, font=font)
+        return cy_pos - (bbox[3] - bbox[1]) / 2 - bbox[1]
+
+    sx = 20.0
+    draw_sun_horizon(draw, sx, ay_mid - 8, 20, 16, rising=True, fg=BLACK, bg=WHITE)
+    sx += 24
+    draw.text((sx, _vcenter_y(sun_info["sunrise"], fonts["b14"], ay_mid)), sun_info["sunrise"], font=fonts["b14"], fill=BLACK)
+    sx += draw.textlength(sun_info["sunrise"], font=fonts["b14"]) + 10
+
+    draw_sun_horizon(draw, sx, ay_mid - 8, 20, 16, rising=False, fg=BLACK, bg=WHITE)
+    sx += 24
+    draw.text((sx, _vcenter_y(sun_info["sunset"], fonts["b14"], ay_mid)), sun_info["sunset"], font=fonts["b14"], fill=BLACK)
+    sx += draw.textlength(sun_info["sunset"], font=fonts["b14"])
+
+    day_lbl = f" · Dan {sun_info['duration']} "
+    delta_lbl = f"({sun_info['delta_str']})"
+    max_left_x = 366.0
+    if sx + draw.textlength(day_lbl, font=fonts["r13"]) + draw.textlength(delta_lbl, font=fonts["b13"]) > max_left_x:
+        day_lbl = f" · {sun_info['duration']} "
+    draw.text((sx, _vcenter_y(day_lbl, fonts["r13"], ay_mid)), day_lbl, font=fonts["r13"], fill=GRAY_DARK)
+    sx += draw.textlength(day_lbl, font=fonts["r13"])
+    draw.text(
+        (sx, _vcenter_y(delta_lbl, fonts["b13"], ay_mid)),
+        fit_text(draw, delta_lbl, fonts["b13"], max(20.0, max_left_x - sx)),
+        font=fonts["b13"],
+        fill=BLACK,
+    )
+
+    draw.line((370, ay + 6, 370, ay + ah_bar - 6), fill=GRAY_LIGHT, width=1)
+    draw_moon_icon(img, 392, ay_mid, 11.5, moon_info["phase"], lit_fill=WHITE, dark_fill=BLACK, outline=BLACK)
+    moon_txt = fit_text(draw, moon_info["short_label"], fonts["b13"], 170)
+    draw.text((410, _vcenter_y(moon_txt, fonts["b13"], ay_mid)), moon_txt, font=fonts["b13"], fill=BLACK)
+
+    # --- 2. NEXT 3 DAYS CARDS (y: 257..425) ---
+    cy, ch, cw, gap = 257, 168, 186, 9
     for offset in range(3):
         idx = today_idx + 1 + offset
         cx = 12 + offset * (cw + gap)
@@ -811,7 +1073,7 @@ def render_dashboard(
             draw_pill(
                 draw,
                 cx + (cw - tw_tag) / 2,
-                cy + 138,
+                cy + 137,
                 tag_txt,
                 fonts["b13"],
                 fill=BLACK,
@@ -820,20 +1082,16 @@ def render_dashboard(
                 h=24,
             )
         else:
-            draw_centered(draw, cx + cw / 2, cy + 142, day_precip_label(daily, idx), fonts["r14"], GRAY_MED)
+            draw_centered(draw, cx + cw / 2, cy + 141, day_precip_label(daily, idx), fonts["r14"], GRAY_MED)
 
-    # --- 3. SNOW FORECAST BANNER (y: 394..470) ---
-    sy, sh = 394, 76
+    # --- 3. SNOW FORECAST BANNER (y: 433..495) ---
+    sy, sh = 433, 62
     draw.rectangle((12, sy, WIDTH - 12, sy + sh), fill=GRAY_BG, outline=BLACK, width=2)
-    draw_snowflake(draw, 46, sy + sh / 2, 22, color=BLACK, stroke=3)
-    draw.text((80, sy + 10), fit_text(draw, snow_info["headline"], fonts["b24"], WIDTH - 92), font=fonts["b24"], fill=BLACK)
-    draw.text((80, sy + 44), fit_text(draw, snow_info["detail"], fonts["b17"], WIDTH - 92), font=fonts["b17"], fill=BLACK)
+    draw_snowflake(draw, 44, sy + sh / 2, 19, color=BLACK, stroke=3)
+    draw.text((76, sy + 6), fit_text(draw, snow_info["headline"], fonts["b24"], WIDTH - 88), font=fonts["b24"], fill=BLACK)
+    draw.text((76, sy + 35), fit_text(draw, snow_info["detail"], fonts["b17"], WIDTH - 88), font=fonts["b17"], fill=BLACK)
 
-    # --- 4. SKI SLOPES 3 + 2 GRID WITH WEATHER ICONS (y: 478..770) ---
-    ky = 478
-    draw.text((12, ky), "SMUČIŠČA · VIŠINA SNEGA", font=fonts["b18"], fill=BLACK)
-    draw.line((12, ky + 24, WIDTH - 12, ky + 24), fill=BLACK, width=2)
-
+    # --- 4. SKI SLOPES 3 + 2 GRID WITH WEATHER ICONS (y: 505..765) ---
     max_d = max([60] + [r["depth_cm"] for r in resorts])
 
     def draw_resort_card(x: float, y: float, w: float, h: float, r: dict[str, Any], is_wide: bool) -> None:
@@ -880,7 +1138,7 @@ def render_dashboard(
             fill=snow_fill,
         )
 
-    r1_y, r_h = ky + 30, 126
+    r1_y, r_h = 505, 126
     w3, g3 = 186, 9
     for i in range(3):
         draw_resort_card(12 + i * (w3 + g3), r1_y, w3, r_h, resorts[i], is_wide=False)

@@ -5,8 +5,7 @@ on:
     - cron: "17 * * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: update-weather
@@ -16,11 +15,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 5
+          persist-credentials: false
 
       - name: Check if recently updated
         id: check_freshness
@@ -38,13 +40,13 @@ jobs:
 
       - name: Set up Python
         if: steps.check_freshness.outputs.skip != 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
       - name: Install dependencies
         if: steps.check_freshness.outputs.skip != 'true'
-        run: pip install -r requirements.txt
+        run: pip install --no-cache-dir --disable-pip-version-check -r requirements.txt
 
       - name: Generate weather image
         if: steps.check_freshness.outputs.skip != 'true'
@@ -52,6 +54,8 @@ jobs:
 
       - name: Commit and push updated image
         if: steps.check_freshness.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet output/ && [ -z "$(git status --porcelain output/)" ]; then
             echo "No changes to weather images"
@@ -72,4 +76,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add output/*.png
           git commit -m "Update weather dashboard"
-          git push origin HEAD:main
+          AUTH_B64=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH_B64}" push origin HEAD:main
